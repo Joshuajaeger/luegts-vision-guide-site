@@ -40,6 +40,8 @@
     h1 { font-size: clamp(2.2rem, 5vw, 3rem); letter-spacing: -.03em; margin: 0 0 1.5rem; }
     h2 { font-size: 1.5rem; margin: 2.5rem 0 1rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
     h2:first-of-type { border-top: 0; padding-top: 0; }
+    h3 { font-size: 1.12rem; margin: 1.8rem 0 .7rem; color: var(--ink); }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0; }
     p { color: var(--muted); }
     p strong { color: var(--ink); }
     code { font-family: var(--mono); font-size: .85em; background: var(--panel-2); padding: .1em .35em; border-radius: .3em; color: var(--ink); }
@@ -73,12 +75,60 @@
     // same-origin fetch of a second file (file:// blocks that by default).
     const README_SOURCE = `# LUEGTS
 
-LUEGTS is a vision system for recovering and reselling second-hand goods. Its
-two workloads share image handling, but have different latency and quality
-targets: a camera stream must locate many objects quickly; a static product
-photo can spend more time producing the best possible description.
+**A dual-tempo computer-vision system for recovering and reselling second-hand
+goods, with explicit epistemic separation between observation and estimation.**
 
-## Bird's-eye view
+## Abstract
+
+Automated resale pipelines routinely conflate two distinct problems: *finding*
+an object in a cluttered scene, and *understanding* an object well enough to
+sell it responsibly. LUEGTS treats these as separate workloads with separate
+contracts. A **recovery** pipeline consumes a high-rate camera stream and
+answers a geometry question — which reusable objects are present, and where —
+using fixed- or open-vocabulary detectors. A **sell** pipeline consumes a
+single deliberate photograph and answers a semantic question — what is this
+article, what does the image actually prove, and what should a listing say —
+using a vision-language model (VLM) constrained by a validated schema. The two
+pipelines share image-handling primitives but never share inference code,
+because a detector's bounding-box confidence and a VLM's self-reported
+confidence are not commensurable quantities (§5). This document specifies the
+system's contracts, its confidence semantics, its known failure modes, and
+what remains unmeasured.
+
+## 1. Problem Statement and Design Rationale
+
+Second-hand resale automation fails in practice for a specific, reproducible
+reason: fluent generative output is mistaken for verified observation. A model
+that writes "genuine leather, barely used" in confident prose carries the same
+surface plausibility whether that claim is visible in the photograph or
+invented to fill a schema field. LUEGTS's central design constraint is
+therefore **evidence separation**: every claim the sell pipeline emits is
+tagged, implicitly or explicitly, as one of three epistemic classes —
+
+- **visible** — directly supported by pixels in the submitted photograph;
+- **estimate** — inferred from visible evidence plus general product
+  knowledge, with a stated confidence;
+- **unknown** — not determinable from a single RGB image, and reported as
+  such rather than guessed.
+
+This separation is enforced structurally, not by prompt instruction alone: the
+\`evidence\` and \`uncertainties\` fields are required, bounded-length lists in
+the response schema (§3.3), and a response that omits \`evidence\` entirely is
+rejected before it reaches a human reviewer (\`ai/app/vlm.py\`,
+\`_validate_vlm_payload\`).
+
+A second constraint follows from the first: **recovery and sell cannot share
+a confidence scale**. A detector score is a ranking signal inside one model
+and one deployment; a VLM's self-reported confidence is a token the model
+was asked to emit inside a structured response. Neither is a calibrated
+probability that a marketplace claim is true (§5). Building one pipeline that
+tried to do both jobs would either starve the camera stream of latency budget
+or starve the sell path of reasoning depth. LUEGTS keeps them apart and joins
+them only through validated interfaces: a common image-loading path
+(\`ai/app/image.py\`), a common bounding-box contract (§3.1), and a common
+FastAPI service boundary (\`ai/app/main.py\`).
+
+## 2. System Architecture
 
 \`\`\`mermaid
 flowchart LR
@@ -102,67 +152,283 @@ flowchart LR
   research[OWL-ViT + BLIP notebook · optional V-JEPA experiments] -. research only .-> recovery
 \`\`\`
 
-Recovery owns localization. Sell owns product understanding, listing copy,
-pricing, persistence, and marketplace actions. The default sell path is
-VLM-only; it does not require YOLO, YOLOE, or V-JEPA.
+Recovery owns localization only; it never authors prices, provenance, or
+listing copy. Sell owns product understanding, listing generation, pricing,
+persistence, and marketplace actions; its default backbone (\`SELL_AI_BACKBONE=vlm\`)
+requires neither YOLO, YOLOE, nor V-JEPA. Candidate detectors are optional
+context for the sell path and are attempted only under explicit non-default
+backbone configuration (\`ai/app/recognition.py\`, \`analyze_item\`).
 
-## Routes
+## 3. Formal Interfaces (Contracts)
 
-| Route | Purpose |
-| --- | --- |
-| \`/recovery\` | Choose a cluttered-scene recovery scanner |
-| \`/recovery/live\` | On-device or open-vocabulary live detection |
-| \`/recovery/yolo\` | Rate-limited YOLO camera detection through FastAPI |
-| \`/sell\` | Analyze one product photo and review the generated listing |
-| \`/sell/listings\` | Search saved listings and continue marketplace work |
+### 3.1 Geometry contract
 
-The old \`/live\`, \`/yolo\`, \`/capture\`, and \`/listings\` URLs redirect to these
-canonical routes. Old API paths remain thin compatibility shims; new code lives
-under \`/api/recovery/*\` and \`/api/sell/*\`.
-
-## Vision contracts
-
-The stream path accepts small, frequent frames. Every backend is converted to
-one box shape, invalid geometry is rejected, coordinates are clamped to the
-frame, and only one inference request runs at a time. The YOLO page caps server
-inference at roughly 2–3 frames per second so camera rendering stays responsive.
-
-The static path preserves the uploaded image for the listing and sends a
-configurable high-detail inference copy to a multimodal model. Its structured
-result includes German title and copy, product class, visible condition, brand,
-material, colour, estimated size/weight, CHF price, tags, confidence, supporting
-visual evidence, and explicit uncertainties. Brand/model identity and hidden
-condition are never treated as facts without visible support.
-
-The local default is [\`qwen3-vl:8b\`](https://ollama.com/library/qwen3-vl):
-
-\`\`\`bash
-ollama pull qwen3-vl:8b
-\`\`\`
-
-For a larger hosted model, set \`SELL_VLM_PROVIDER=openai-compatible\`, point
-\`SELL_VLM_BASE_URL\` at its API, and provide \`SELL_VLM_API_KEY\`. When
-\`SELL_VLM_REQUIRED=true\`, an unavailable or malformed VLM response fails the
-analysis visibly instead of generating a generic detector-based listing.
-
-## Project map
+Every recovery backend speaks a different coordinate dialect (pixel XYXY,
+pixel XYWH, normalized). All of them are converted to one canonical shape
+before reaching the camera overlay or a saved crop, on both the Python side
+(\`ai/app/schemas.py::BoundingBox\`) and the TypeScript side
+(\`src/lib/recovery/boxes.ts::normalizeBox\`):
 
 \`\`\`text
-src/app/recovery/       recovery UI
-src/app/sell/           single-item selling UI and listing review
-src/app/api/recovery/   streaming/localization API boundary
-src/app/api/sell/       static analysis, storage, and marketplace boundary
-src/lib/recovery/       recovery queue and box contracts
-src/lib/sell/           VLM client, listing schemas, Ricardo and marketplace logic
-src/lib/shared/         database and upload-path utilities
-ai/app/                 FastAPI detector and VLM service
-notebooks/              zero-shot/description research, outside the runtime path
+BoundingBox := { x, y, width, height } ∈ [0,1]⁴,  width > 0,  height > 0
 \`\`\`
 
-## Setup
+\`normalizeBox\` additionally clamps \`(x, y, x+width, y+height)\` into \`[0,1]\`
+and rejects the box outright — returns \`null\`, not a best-effort guess — if
+any coordinate is non-finite, or if clamping collapses the box to zero or
+negative area (\`x2 <= x1 || y2 <= y1\`). \`clampPixelTuple\` performs the same
+validation in pixel space by normalizing against the source frame's
+\`(frameWidth, frameHeight)\` and denormalizing the result, so a validation
+failure in either coordinate space cannot silently produce a degenerate
+overlay rectangle.
 
-Requirements: Node.js 20+, Python 3.11+, PostgreSQL 15+, and optionally Ollama
-for local static-photo analysis.
+### 3.2 Recognition candidate contract
+
+\`\`\`text
+RecognitionCandidate := {
+  label: string,
+  category: Category,          # one of 8 fixed categories, see §3.3
+  confidence: float ∈ [0,1],
+  source: "detector" | "detector+vjepa" | "yoloe" | "vlm" | "heuristic",
+  box: BoundingBox | null
+}
+\`\`\`
+
+When the detector-then-refine backbone is active (\`SELL_AI_BACKBONE=detector_vjepa\`),
+each detector region is optionally re-scored against local few-shot
+prototype embeddings. The combined confidence is the **geometric mean** of
+the two component confidences, not their average or product alone:
+
+\`\`\`text
+combined = (detector_confidence × vjepa_confidence)^0.5
+\`\`\`
+
+(\`ai/app/recognition.py::_refine_detection\`). The geometric mean was chosen
+because it penalizes disagreement between the two signals more than an
+arithmetic mean would, without collapsing to zero the way a raw product does
+for two moderately confident scores.
+
+### 3.3 Sell listing contract
+
+The VLM response is parsed into JSON (with a three-tier fallback: direct
+parse → fenced-code-block extraction → largest brace-delimited substring;
+\`ai/app/vlm.py::_extract_json\`), then validated against
+\`ai/app/schemas.py::AnalysisResult\` / \`ProductAttributes\`. Selected
+constraints, verbatim from the schema:
+
+| Field | Type / constraint |
+| --- | --- |
+| \`category\` | one of \`clothing, electronics, furniture, books, toys, kitchen, sports, other\` |
+| \`condition\` | one of \`new, like_new, good, fair, poor\` |
+| \`titleDe\` | 1–120 characters, German |
+| \`descriptionDe\` | 1–2000 characters, German |
+| \`priceEur\` / \`priceChf\` | ≥ 0 |
+| \`confidence\` | float ∈ [0, 1] |
+| \`evidence\` | list of ≤ 6 strings — **required to be non-empty** |
+| \`uncertainties\` | list of ≤ 6 strings |
+| \`tags\` | list of ≤ 10 strings |
+| \`candidates\` | list of ≤ 5 \`RecognitionCandidate\` |
+| \`boxes\` | list of ≤ 8 raw dicts |
+| \`resaleRecommendation\` | one of \`sell_online, sell_in_store, recycle, manual_review\` |
+
+A payload that satisfies the type system but has an empty \`evidence\` list is
+still rejected by \`_validate_vlm_payload\`, because schema validity and
+evidential grounding are checked as separate conditions — this is the
+mechanism referenced in §1. On a \`VlmOutputError\` the call is retried
+**exactly once**; if the retry also fails, the pipeline either raises
+(\`SELL_VLM_REQUIRED=true\`, the default — fail closed) or falls through to a
+deterministic, detector-only German draft (\`german_fallback_from_detection\`)
+that is explicitly excluded from claiming brand, hidden condition, or exact
+model identity.
+
+### 3.4 Pricing model
+
+Two independent pricing paths exist, deliberately kept simple enough to
+audit by inspection rather than by trusting a black-box regressor:
+
+**VLM path** — the model proposes \`priceChf\` directly inside its structured
+response (bounded, ≥ 0), which is then converted to the internally stored
+EUR figure:
+
+\`\`\`text
+priceEur = round(priceChf / EUR_CHF_RATE, 2)
+\`\`\`
+
+\`EUR_CHF_RATE\` is a single shared constant, resolved from
+\`SELL_EUR_CHF_RATE\`, falling back to \`RICARDO_EUR_CHF_RATE\`, defaulting to
+\`0.95\` (\`ai/app/vlm.py::_eur_chf_rate\`) — the same rate the Ricardo adapter
+uses for the reverse conversion (\`src/lib/sell/ricardo.ts::eurToChf\`, which
+additionally rounds to the nearest 0.05 CHF and floors at 1 CHF), so a
+listing's stored EUR price and its CHF marketplace price are always
+consistent with one rate, not two independently configured ones.
+
+**Non-VLM fallback path** — used only when the VLM is unavailable and
+\`SELL_VLM_REQUIRED=false\` — estimates price from a category prior band and a
+condition multiplier (\`ai/app/market.py\`):
+
+\`\`\`text
+base          = typical(category) × CONDITION_MULTIPLIER[condition]
+conservative  = low(category) + (base − low(category)) × max(0.35, confidence)
+price         = round(max(1.0, conservative), 2)
+\`\`\`
+
+\`CONDITION_MULTIPLIER\` ranges from \`0.25\` (poor) to \`1.25\` (new). The
+\`max(0.35, confidence)\` floor exists so that a low-confidence recognition
+does not collapse the price estimate all the way to the category's low
+bound — the fallback is intentionally conservative, not zero-information.
+
+## 4. Component Inventory
+
+| Component | Status | Role | Failure boundary |
+| --- | --- | --- | --- |
+| COCO-SSD (\`lite_mobilenet_v2\`) | runtime | Private in-browser detector, 80 fixed classes | Cannot name anything outside COCO; browser-only |
+| YOLO26 nano | runtime | Rate-limited server detector for the camera stream | Fixed vocabulary; AGPL-3.0/Ultralytics licensing needs review |
+| Grounding DINO | runtime | Zero-shot, text-prompted localization | Prompt/threshold-sensitive; open vocabulary ≠ verified identity |
+| LocateAnything 3B | optional | Experimental open-world grounding VLM | Non-commercial license; emits **no** per-box score — this adapter's \`0.99\` is a presence marker, not a confidence value |
+| Qwen3-VL 8B | runtime (sell default) | Full-photo product understanding + German listing generation | Generative hallucination risk; confidence is self-reported, not calibrated |
+| YOLOE-26 | optional | Prompt-free open-vocabulary candidate boxes ahead of the VLM | Can anchor the VLM on a wrong candidate label |
+| V-JEPA 2 | optional | Few-shot prototype similarity, adapted from video to stills | Adaptation, not primary use case; similarity→confidence mapping is heuristic |
+| OWL-ViT | research only | Zero-shot detection in the recovery notebook | Notebook result ≠ production latency or accuracy |
+| BLIP | research only | Short captions of detected crops | Captions can be fluent and wrong |
+| Weight predictor (\`ZZandro/weight-predictor\`) | research only | Text-only mass regression when Wikidata has no fact | Published validation error: **479.9 g MAE, 113.6% MAPE** (non-food split, per its model card) — too large for shipping-grade claims |
+| Wikidata lookup | non-model | Structured mass fact for a matched entity | Correct only if entity resolution is correct; most generic categories have no single meaningful mass |
+| Heuristic fallback | non-model | Deterministic emergency draft (color/aspect/quality → category) | Coarse by construction; bypassed whenever the VLM succeeds |
+
+Full per-component input/output contracts, licenses, and primary sources
+(papers and model cards) are in the [interactive guide](docs/vision-system.html).
+
+## 5. Confidence Is Not One Universal Number
+
+This is the single most important scientific caveat in the system, and it is
+worth stating explicitly rather than leaving implicit in field names:
+
+| Signal | What it means | What it does not mean |
+| --- | --- | --- |
+| Detector score | A ranking signal for one proposed label and box, inside one model | Not comparable across YOLO, COCO-SSD, and Grounding DINO; no cross-model calibration exists |
+| VLM \`confidence\` | Model-reported certainty inside a structured response | Not a measured correctness probability unless separately calibrated against local ground truth |
+| LocateAnything marker | This adapter assigns \`0.99\` when a returned box carries no native score | Means "the backend emitted this box," not "99% certain" |
+| Business confidence | Evidence quality combined with operational risk and human judgment | Cannot be inferred from any single model score alone |
+
+Any operational threshold (auto-list vs. manual review, auto-accept vs.
+re-photograph) that treats these four signals interchangeably is making an
+unjustified assumption. \`resale_recommendation\` (\`ai/app/market.py\`) routes to
+\`manual_review\` below \`confidence < 0.35\` specifically because the fallback
+pricing path's own confidence is not a calibrated probability either — the
+threshold is a conservative operating point, not a statistically derived
+decision boundary.
+
+## 6. Evaluation Methodology
+
+**Current state:** the repository ships contract-level tests, not
+task-level accuracy metrics. \`scripts/verify-vision.mts\` asserts geometry
+normalization and schema-parsing correctness; \`scripts/verify-ricardo.mts\`
+asserts currency conversion, path-traversal rejection, and end-to-end form
+filling against a local HTML fixture (headless Playwright); \`ai/tests/test_vlm_contract.py\`
+asserts the VLM payload validator accepts valid evidence-bearing payloads and
+rejects empty-evidence or out-of-bounds-geometry payloads. These establish
+that the *contracts* hold; they do not establish that the *pipeline is
+accurate* on real recovery scenes or real product photographs, because no
+labeled evaluation set exists in the repository.
+
+**What a rigorous evaluation harness would need to add**, in order of
+priority:
+
+1. **Schema-validity rate** — fraction of VLM responses that pass
+   \`_validate_vlm_payload\` on the first attempt vs. after retry vs. never,
+   measured against a fixed, versioned prompt (tracked via \`PROMPT_VERSION\`
+   in \`ai/app/vlm.py\`, threaded into \`AnalysisResult.notes\` so every stored
+   listing carries its provenance).
+2. **Evidence-grounding rate** — for a labeled sample of photographs with
+   known ground-truth attributes, the fraction of \`evidence\` strings that a
+   human reviewer confirms are actually visible in the image, versus
+   plausible-sounding but unverifiable.
+3. **Geometry accuracy** — IoU between detector boxes and hand-labeled boxes
+   on a held-out recovery-scene dataset, reported per backend
+   (COCO-SSD / YOLO26 / Grounding DINO / LocateAnything), since §5 already
+   establishes their scores are not directly comparable to each other.
+4. **Calibration curves** — reliability diagrams for VLM \`confidence\` against
+   human-judged correctness, binned, to determine whether the self-reported
+   value carries any monotonic relationship to actual accuracy on this
+   deployment's photograph distribution. Absent this, \`confidence\` should be
+   treated as an ordinal review-priority signal, not a probability.
+5. **Latency percentiles** — p50/p95/p99 for the camera-stream detection
+   loop (bounded today only by a fixed 350 ms inference gate on the YOLO
+   route, not measured end-to-end) and for the sell-analysis round trip
+   (bounded by \`SELL_AI_TIMEOUT_MS\`, default 180000 ms, which is a ceiling,
+   not a target).
+6. **Price-estimate error** — mean/median absolute error of both pricing
+   paths (§3.4) against realized sale prices, once enough listings have gone
+   through the human-review gate to accumulate ground truth.
+
+None of these are currently instrumented. Reporting "the system works" without
+1–4 above would be exactly the failure mode §1 warns against, applied to the
+system's own evaluation rather than to a single listing.
+
+## 7. Operational Safety and Human-in-the-Loop Controls
+
+- **Fail-closed VLM mode** (\`SELL_VLM_REQUIRED=true\`, default): an
+  unavailable or malformed VLM response raises rather than silently
+  substituting a generic detector-based listing.
+- **No autonomous publication**: \`src/lib/sell/ricardo-bot.ts::driveSellForm\`
+  fills the Ricardo sell form up to \`maxSteps = 8\` and stops the instant a
+  button matching \`PUBLISH_WORDS\` (e.g. "veröffentlichen", "jetzt verkaufen")
+  becomes visible — it is never clicked. Publication is a deliberate,
+  separate human action (§2, "Human publishes").
+- **Single-flight browser automation**: \`fillSellForm\` serializes Playwright
+  runs behind an in-process lock (\`inFlight\`), so concurrent sell-review
+  submissions cannot spawn overlapping Chromium instances on a resource-
+  constrained host.
+- **Upload-path validation**: \`src/lib/shared/uploads.ts::resolveUploadPath\`
+  rejects any path not starting with \`/uploads/\` or containing directory
+  traversal, and the delete/listing routes re-verify
+  \`path.dirname(diskPath) === UPLOAD_DIR\` after resolution, not only before.
+- **Bounded request sizes**: both the Next.js upload route and the FastAPI
+  \`/analyze\` / \`/detect\` endpoints reject oversized payloads; the Python side
+  reads the upload in fixed-size chunks (\`_read_limited\`) so an oversized
+  request is rejected mid-stream rather than fully buffered into memory
+  first.
+- **Marketplace API adapters fail safe by default**: \`src/lib/sell/marketplace.ts\`
+  returns \`{ ok: true, sent: false, reason: "..." }\` — a "prepared, not sent"
+  result — whenever \`TUTTI_API_BASE\`/\`RICARDO_API_BASE\` and their tokens are
+  unconfigured, rather than silently no-oping or erroring.
+
+## 8. Limitations and Threats to Validity
+
+- **Generative hallucination is not eliminated, only bounded.** Evidence-list
+  requirements make hallucination *detectable in principle* by a human
+  reviewer comparing \`evidence\` against the photograph; they do not make
+  hallucination *impossible*. A sufficiently plausible fabricated evidence
+  string will still pass schema validation.
+- **The heuristic fallback is a last resort, not a model.** It maps color
+  profile, aspect ratio, and image-quality statistics to one of four broad
+  categories with fixed confidence values (\`0.25\`–\`0.32\`) and no learned
+  visual semantics whatsoever. It exists so the system degrades to something
+  auditable rather than crashing, not to produce usable listings unsupervised.
+- **Cross-backend detector scores are not comparable** (§5), which means any
+  naive threshold shared across COCO-SSD, YOLO26, and Grounding DINO is
+  measuring three different things with one number.
+- **The weight predictor's published error is large relative to typical item
+  masses.** A 479.9 g MAE / 113.6% MAPE is unsuitable for shipping-cost or
+  product-specification claims; it is retained only as a wide-interval,
+  explicitly-sourced research fallback behind a Wikidata-first lookup.
+- **Prompt drift is a live risk without version pinning discipline.**
+  \`PROMPT_VERSION\` exists so that a change to the VLM prompt's semantics is
+  traceable in stored listings' provenance, but nothing currently enforces
+  that historical listings be re-evaluated when the prompt changes.
+- **No adversarial-input evaluation exists.** Upload validation covers path
+  traversal, content-type, and size; it does not cover adversarially
+  constructed images intended to elicit a specific hallucinated evidence
+  string from the VLM.
+- **Licensing constraints vary by component and are not automatically
+  enforced.** YOLO26/YOLOE ship under AGPL-3.0 or Ultralytics enterprise
+  terms; LocateAnything 3B is non-commercial-only. Selecting a backbone via
+  \`SELL_AI_BACKBONE\` does not check license compatibility with the intended
+  deployment.
+
+## 9. Reproducibility
+
+Requirements: Node.js 20+, Python 3.11+, PostgreSQL 15+, and optionally
+Ollama for local static-photo analysis.
 
 \`\`\`bash
 createdb luegts
@@ -194,25 +460,19 @@ Then run the web app:
 npm run dev
 \`\`\`
 
-See [.env.example](.env.example) for all settings and
-[ai/README.md](ai/README.md) for provider/backbone details.
-
-## Ricardo flow
-
-After review, the listing is saved to PostgreSQL. The Ricardo adapter converts
-the price to CHF and Playwright fills the sell form. Automation stops at the
-final review screen; it does not click the final publish button.
-
-Create a reusable authenticated browser state with:
+The local default VLM is [\`qwen3-vl:8b\`](https://ollama.com/library/qwen3-vl):
 
 \`\`\`bash
-npm run ricardo:login
+ollama pull qwen3-vl:8b
 \`\`\`
 
-The state stays under the ignored \`.ricardo/\` directory. Ricardo can change its
-form or automation policy, so verify the current flow before production use.
+For a larger hosted model, set \`SELL_VLM_PROVIDER=openai-compatible\`, point
+\`SELL_VLM_BASE_URL\` at its API, and provide \`SELL_VLM_API_KEY\`.
 
-## Checks
+See [.env.example](.env.example) for the complete list of environment
+variables and [ai/README.md](ai/README.md) for provider/backbone details.
+
+### Checks
 
 \`\`\`bash
 npm run lint
@@ -223,6 +483,76 @@ npm run build
 python -m compileall -q ai/app
 PYTHONPATH=ai python -m unittest discover -s ai/tests -v
 \`\`\`
+
+## 10. Routes and Project Map
+
+| Route | Purpose |
+| --- | --- |
+| \`/recovery\` | Choose a cluttered-scene recovery scanner |
+| \`/recovery/live\` | On-device or open-vocabulary live detection |
+| \`/recovery/yolo\` | Rate-limited YOLO camera detection through FastAPI |
+| \`/sell\` | Analyze one product photo and review the generated listing |
+| \`/sell/listings\` | Search saved listings and continue marketplace work |
+
+The old \`/live\`, \`/yolo\`, \`/capture\`, and \`/listings\` URLs redirect to these
+canonical routes. Old API paths remain thin compatibility shims; new code
+lives under \`/api/recovery/*\` and \`/api/sell/*\`.
+
+\`\`\`text
+src/app/recovery/       recovery UI
+src/app/sell/           single-item selling UI and listing review
+src/app/api/recovery/   streaming/localization API boundary
+src/app/api/sell/       static analysis, storage, and marketplace boundary
+src/lib/recovery/       recovery queue and box contracts
+src/lib/sell/           VLM client, listing schemas, Ricardo and marketplace logic
+src/lib/shared/         database and upload-path utilities
+ai/app/                 FastAPI detector and VLM service
+notebooks/              zero-shot/description research, outside the runtime path
+\`\`\`
+
+## 11. Ricardo Flow
+
+After human review, the listing is saved to PostgreSQL. The Ricardo adapter
+converts the price to CHF (§3.4) and Playwright fills the sell form.
+Automation stops at the final review screen (§7); it does not click the
+final publish button.
+
+Create a reusable authenticated browser state with:
+
+\`\`\`bash
+npm run ricardo:login
+\`\`\`
+
+The state stays under the ignored \`.ricardo/\` directory. Ricardo can change
+its form or automation policy without notice, so verify the current flow
+before production use.
+
+## 12. Primary Sources
+
+Model descriptions in §4 and in the [interactive guide](docs/vision-system.html)
+are drawn from papers, official model cards, and official documentation.
+Vendor-reported benchmarks are treated as vendor-reported and are not
+compared across unlike hardware or datasets.
+
+- COCO-SSD — <https://github.com/tensorflow/tfjs-models/tree/master/coco-ssd>
+- YOLO26 — <https://docs.ultralytics.com/models/yolo26>
+- Grounding DINO — <https://arxiv.org/abs/2303.05499>
+- LocateAnything 3B — <https://huggingface.co/nvidia/LocateAnything-3B>
+- Qwen3-VL — <https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct>
+- YOLOE — <https://arxiv.org/abs/2503.07465>
+- V-JEPA 2 — <https://ai.meta.com/research/publications/v-jepa-2-self-supervised-video-models-enable-understanding-prediction-and-planning/>
+- OWL-ViT — <https://arxiv.org/abs/2205.06230>
+- BLIP — <https://arxiv.org/abs/2201.12086>
+- Weight predictor — <https://huggingface.co/ZZandro/weight-predictor>
+
+---
+
+**See the complete vision system:** open [\`docs/vision-system.html\`](docs/vision-system.html)
+after cloning the repo, or click through to it, use **Raw**, then save the
+page (Cmd/Ctrl+S) and open the saved file in a browser — GitHub serves raw
+files as plain text, so clicking a raw link directly will show source, not
+the live page. It's a self-contained, bilingual (EN/DE) file covering every
+model, every stage, the scientific rationale, and the business controls.
 `;
 
     function escapeHtml(s) {
@@ -269,8 +599,24 @@ PYTHONPATH=ai python -m unittest discover -s ai/tests -v
           }
           continue;
         }
-        if (line.startsWith("# ")) { html += `<h1>${renderInline(line.slice(2))}</h1>`; i++; continue; }
+        if (line.startsWith("### ")) { html += `<h3>${renderInline(line.slice(4))}</h3>`; i++; continue; }
         if (line.startsWith("## ")) { html += `<h2>${renderInline(line.slice(3))}</h2>`; i++; continue; }
+        if (line.startsWith("# ")) { html += `<h1>${renderInline(line.slice(2))}</h1>`; i++; continue; }
+        if (/^-{3,}\s*$/.test(line.trim())) { html += "<hr>"; i++; continue; }
+        if (/^\d+\.\s/.test(line.trim())) {
+          const items = [];
+          while (i < lines.length && /^\d+\.\s/.test(lines[i].trim())) {
+            const parts = [lines[i].trim().replace(/^\d+\.\s/, "")];
+            i++;
+            while (i < lines.length && lines[i].trim() !== "" && !/^(\d+\.\s|-{3,}\s*$)/.test(lines[i].trim()) && !lines[i].startsWith("#")) {
+              parts.push(lines[i].trim());
+              i++;
+            }
+            items.push(parts.join(" "));
+          }
+          html += "<ol>" + items.map(item => `<li>${renderInline(item)}</li>`).join("") + "</ol>";
+          continue;
+        }
         if (line.startsWith("> ")) {
           const buf = [];
           while (i < lines.length && lines[i].startsWith(">")) { buf.push(lines[i].replace(/^>\s?/, "")); i++; }
@@ -284,15 +630,23 @@ PYTHONPATH=ai python -m unittest discover -s ai/tests -v
           continue;
         }
         if (line.trim().startsWith("- ")) {
-          const buf = [];
-          while (i < lines.length && lines[i].trim().startsWith("- ")) { buf.push(lines[i].trim().slice(2)); i++; }
-          html += "<ul>" + buf.map(item => `<li>${renderInline(item)}</li>`).join("") + "</ul>";
+          const items = [];
+          while (i < lines.length && lines[i].trim().startsWith("- ")) {
+            const parts = [lines[i].trim().slice(2)];
+            i++;
+            while (i < lines.length && lines[i].trim() !== "" && !lines[i].trim().startsWith("- ") && !/^(\d+\.\s|-{3,}\s*$)/.test(lines[i].trim()) && !lines[i].startsWith("#")) {
+              parts.push(lines[i].trim());
+              i++;
+            }
+            items.push(parts.join(" "));
+          }
+          html += "<ul>" + items.map(item => `<li>${renderInline(item)}</li>`).join("") + "</ul>";
           continue;
         }
         if (line.trim() === "") { i++; continue; }
         const buf = [line];
         i++;
-        while (i < lines.length && lines[i].trim() !== "" && !/^(#|```|>|\||- )/.test(lines[i].trim()) && !lines[i].startsWith("#")) {
+        while (i < lines.length && lines[i].trim() !== "" && !/^(#|```|>|\||- |\d+\.\s|-{3,}\s*$)/.test(lines[i].trim())) {
           buf.push(lines[i]);
           i++;
         }
