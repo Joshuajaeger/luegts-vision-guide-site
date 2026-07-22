@@ -139,7 +139,7 @@
     .pipeline-tab[data-pipeline="recovery"] { --accent: var(--recovery); }
     .pipeline-tab[data-pipeline="sell"] { --accent: var(--sell); }
     .pipeline-tab[data-pipeline="research"] { --accent: var(--research); }
-    .pipeline-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(19rem, .65fr); min-height: 35rem; }
+    .pipeline-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(15rem, .62fr) minmax(15rem, .62fr); min-height: 35rem; }
     .stage-map { padding: 1.5rem; border-right: 1px solid var(--line); }
     .stage-context { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
     .stage-context strong { font-size: 1.12rem; }
@@ -156,8 +156,23 @@
     .stage-title { display: block; font-weight: 700; }
     .stage-sub { display: block; color: var(--muted); font-size: .78rem; }
     .stage-kind { color: var(--faint); font: .65rem var(--mono); text-transform: uppercase; }
-    .stage-inspector { padding: 1.5rem; background: var(--panel-2); }
+    .stage-inspector { padding: 1.5rem; background: var(--panel-2); border-right: 1px solid var(--line); }
     .inspector-sticky { position: sticky; top: 90px; }
+    .stage-example { padding: 1.5rem; background: var(--panel); }
+    .example-sticky { position: sticky; top: 90px; }
+    .example-eyebrow { margin-bottom: .3rem; }
+    .example-sub { margin: 0 0 1.1rem; color: var(--muted); font-size: .82rem; }
+    .example-list { display: grid; gap: .5rem; }
+    .example-chip {
+      display: flex; align-items: flex-start; gap: .55rem; padding: .6rem .75rem; border: 1px solid var(--line);
+      border-radius: .7rem; font-size: .82rem; background: rgba(255,255,255,.02); line-height: 1.4;
+    }
+    .example-chip::before { content: ""; flex: none; width: .5rem; height: .5rem; margin-top: .4rem; border-radius: 50%; }
+    .example-chip.visible::before { background: var(--recovery); box-shadow: 0 0 8px var(--recovery); }
+    .example-chip.estimate::before { background: var(--sell); box-shadow: 0 0 8px var(--sell); }
+    .example-chip.unknown::before { background: var(--risk); box-shadow: 0 0 8px var(--risk); }
+    .example-chip.pending { opacity: .45; border-style: dashed; }
+    .example-chip.pending::before { background: var(--faint); box-shadow: none; }
     .inspector-number { color: var(--accent); font: .72rem var(--mono); text-transform: uppercase; }
     .stage-inspector h3 { margin: .75rem 0 .8rem; font-size: 1.75rem; line-height: 1.05; }
     .stage-inspector p { color: var(--muted); }
@@ -268,7 +283,7 @@
     @media (max-width: 900px) {
       .hero-grid, .section-head, .pipeline-body, .scenario, .evidence-grid { grid-template-columns: 1fr; }
       .hero-instrument { min-height: 24rem; }
-      .stage-map { border-right: 0; border-bottom: 1px solid var(--line); }
+      .stage-map, .stage-inspector { border-right: 0; border-bottom: 1px solid var(--line); }
       .model-grid { grid-template-columns: repeat(2, 1fr); }
       .principles { grid-template-columns: 1fr; }
       .scenario-output { min-height: 24rem; }
@@ -367,6 +382,7 @@
             <div class="stage-list" id="stage-list"></div>
           </div>
           <aside class="stage-inspector"><div class="inspector-sticky" id="stage-inspector"></div></aside>
+          <aside class="stage-example"><div class="example-sticky" id="stage-example"></div></aside>
         </div>
       </div>
     </section>
@@ -506,6 +522,7 @@
         dialogSourcesLabel: "Primary sources & repository evidence", dialogSourceWord: "Source", dialogRepoSource: "Repository source",
         dialogCloseAria: "Close model details", inspectModelCta: "Inspect model ↗",
         stageWord: "Stage", controlPointLabel: "Control point",
+        exampleEyebrow: "Worked example", examplePendingNote: "Still unknown at this stage:",
         status: { runtime: "runtime", optional: "optional", research: "research", nonmodel: "nonmodel" },
         claim: { visible: "● visible evidence", estimate: "◐ estimate", unknown: "○ unknown / verify" },
         atlasCount: n => `${n} component${n === 1 ? "" : "s"} shown`,
@@ -565,6 +582,7 @@
         dialogSourcesLabel: "Primärquellen & Repository-Belege", dialogSourceWord: "Quelle", dialogRepoSource: "Repository-Quelle",
         dialogCloseAria: "Modelldetails schliessen", inspectModelCta: "Modell ansehen ↗",
         stageWord: "Stufe", controlPointLabel: "Kontrollpunkt",
+        exampleEyebrow: "Durchgespieltes Beispiel", examplePendingNote: "Auf dieser Stufe noch unbekannt:",
         status: { runtime: "Laufzeit", optional: "Optional", research: "Forschung", nonmodel: "Kein Modell" },
         claim: { visible: "● sichtbare Evidenz", estimate: "◐ Schätzung", unknown: "○ unbekannt / prüfen" },
         atlasCount: n => `${n} Komponente${n === 1 ? "" : "n"} angezeigt`,
@@ -584,6 +602,7 @@
       en: {
       recovery: {
         accent: "var(--recovery)", tempo: "high-rate / low-latency", question: "Which reusable objects are present—and where?",
+        exampleContext: "Following one camera frame containing a chair, a backpack, and a bottle.",
         stages: [
           { title: "Camera capture", sub: "Frequent frames from the recovery scene", kind: "input", input: "Live video", output: "Raw frame", why: "The workload begins with motion and clutter, so latency and continuity matter more than prose.", control: "Permission stays explicit; the browser remains responsive even when inference is slower." },
           { title: "Bound the workload", sub: "Downscale, JPEG encode, rate-limit", kind: "control", input: "Raw frame", output: "640–1024 px sample", why: "Sending every full-resolution frame would waste bandwidth and compute without improving the overlay proportionally.", control: "YOLO uses a 350 ms inference gate; requests do not pile up; model-specific size caps are applied." },
@@ -596,6 +615,7 @@
       },
       sell: {
         accent: "var(--sell)", tempo: "low-rate / high-detail", question: "What is this article, what is visible, and how should it be listed?",
+        exampleContext: "Following one photo of a backpack through the sell pipeline.",
         stages: [
           { title: "Upload one product photo", sub: "Deliberate static input", kind: "input", input: "JPEG, PNG, or WebP", output: "Validated upload", why: "A stable product view supports more deliberate recognition, OCR, condition inspection, and language generation than a transient stream frame.", control: "The web boundary limits payload size and rejects unsupported input." },
           { title: "Preserve & normalize", sub: "Keep listing original; make 2048 px inference copy", kind: "preprocess", input: "Validated upload", output: "Stored image + RGB inference image", why: "The marketplace keeps the useful original while the model gets a bounded, correctly oriented image.", control: "No enlargement; maximum edge is configurable from 1024 to 4096 px." },
@@ -610,6 +630,7 @@
       },
       research: {
         accent: "var(--research)", tempo: "offline / experimental", question: "Which components deserve local evaluation before runtime adoption?",
+        exampleContext: "Following the same backpack through the OWL-ViT + BLIP research notebook.",
         stages: [
           { title: "Curate candidate labels", sub: "Define the vocabulary being tested", kind: "experiment", input: "Recovery use case", output: "Text label set", why: "Zero-shot detection is only as open as the prompts and evaluation set used to query it.", control: "Keep labels versioned and include negatives and visually similar categories." },
           { title: "OWL-ViT detection", sub: "Zero-shot text-conditioned boxes", kind: "model", input: "Image + candidate labels", output: "Boxed candidates", why: "OWL-ViT tests whether image–text pretraining can locate categories without task-specific detector training.", control: "Notebook output is an experiment, not the production recovery API." },
@@ -623,6 +644,7 @@
       de: {
       recovery: {
         accent: "var(--recovery)", tempo: "hohe Rate / niedrige Latenz", question: "Welche wiederverwendbaren Gegenstände sind vorhanden – und wo?",
+        exampleContext: "Ein Kamerabild mit Stuhl, Rucksack und Flasche wird durch die Pipeline verfolgt.",
         stages: [
           { title: "Kamera-Erfassung", sub: "Häufige Bilder aus der Bergungsszene", kind: "Eingabe", input: "Live-Video", output: "Rohbild", why: "Die Aufgabe beginnt mit Bewegung und Unordnung, daher zählen Latenz und Kontinuität mehr als Prosa.", control: "Die Berechtigung bleibt explizit; der Browser bleibt reaktionsfähig, auch wenn die Inferenz langsamer ist." },
           { title: "Arbeitslast begrenzen", sub: "Verkleinern, JPEG-Kodierung, Ratenbegrenzung", kind: "Kontrolle", input: "Rohbild", output: "640–1024 px Stichprobe", why: "Jedes Vollauflösungsbild zu senden würde Bandbreite und Rechenleistung verschwenden, ohne das Overlay proportional zu verbessern.", control: "YOLO verwendet eine 350-ms-Inferenzsperre; Anfragen stauen sich nicht; modellspezifische Grössenlimits werden angewendet." },
@@ -635,6 +657,7 @@
       },
       sell: {
         accent: "var(--sell)", tempo: "niedrige Rate / hohes Detail", question: "Was ist dieser Artikel, was ist sichtbar, und wie sollte er inseriert werden?",
+        exampleContext: "Ein Foto eines Rucksacks wird durch die Verkaufs-Pipeline verfolgt.",
         stages: [
           { title: "Ein Produktfoto hochladen", sub: "Bewusste statische Eingabe", kind: "Eingabe", input: "JPEG, PNG oder WebP", output: "Validierter Upload", why: "Eine stabile Produktansicht unterstützt bewusstere Erkennung, OCR, Zustandsprüfung und Sprachgenerierung besser als ein flüchtiges Stream-Bild.", control: "Die Web-Grenze begrenzt die Nutzlastgrösse und weist nicht unterstützte Eingaben ab." },
           { title: "Bewahren & normalisieren", sub: "Original für das Inserat behalten; 2048-px-Kopie für die Inferenz erstellen", kind: "Vorverarbeitung", input: "Validierter Upload", output: "Gespeichertes Bild + RGB-Inferenzbild", why: "Der Marktplatz behält das nützliche Original, während das Modell ein begrenztes, korrekt ausgerichtetes Bild erhält.", control: "Keine Vergrösserung; die maximale Kantenlänge ist von 1024 bis 4096 px konfigurierbar." },
@@ -649,6 +672,7 @@
       },
       research: {
         accent: "var(--research)", tempo: "offline / experimentell", question: "Welche Komponenten verdienen eine lokale Evaluation vor dem produktiven Einsatz?",
+        exampleContext: "Derselbe Rucksack wird durch das OWL-ViT + BLIP Forschungsnotebook verfolgt.",
         stages: [
           { title: "Kandidaten-Labels kuratieren", sub: "Das zu testende Vokabular definieren", kind: "Experiment", input: "Bergungs-Anwendungsfall", output: "Text-Label-Menge", why: "Zero-Shot-Erkennung ist nur so offen wie die Prompts und die Evaluationsmenge, mit der sie abgefragt wird.", control: "Labels versioniert halten und Negativbeispiele sowie visuell ähnliche Kategorien einschliessen." },
           { title: "OWL-ViT-Erkennung", sub: "Zero-Shot, textgesteuerte Boxen", kind: "Modell", input: "Bild + Kandidaten-Labels", output: "Kandidaten mit Boxen", why: "OWL-ViT testet, ob Bild-Text-Vortraining Kategorien lokalisieren kann, ohne aufgabenspezifisches Detektortraining.", control: "Die Notebook-Ausgabe ist ein Experiment, nicht die produktive Bergungs-API." },
@@ -738,6 +762,82 @@
       ]
     };
 
+    // Cumulative "what does the system know so far" timeline per pipeline.
+    // Each fact is tagged with the stage index at which it becomes available
+    // and an epistemic type (visible/estimate/unknown) matching §Evidence.
+    const factTimelineByLang = {
+      en: {
+        recovery: [
+          { stage: 0, type: "visible", text: "Raw camera frame captured" },
+          { stage: 1, type: "visible", text: "Frame downscaled to ≤1024 px and rate-limited" },
+          { stage: 2, type: "visible", text: "Detector selected for this scene" },
+          { stage: 3, type: "estimate", text: "Candidate: chair · 0.87" },
+          { stage: 3, type: "estimate", text: "Candidate: backpack · 0.81" },
+          { stage: 3, type: "estimate", text: "Candidate: bottle · 0.73" },
+          { stage: 4, type: "visible", text: "Boxes clamped to normalized [0,1] geometry" },
+          { stage: 5, type: "visible", text: "Live overlay shown to the operator" },
+          { stage: 6, type: "visible", text: "Chosen crop and label saved to the recovery queue" }
+        ],
+        sell: [
+          { stage: 0, type: "visible", text: "1 product photo received (JPEG)" },
+          { stage: 1, type: "visible", text: "Full-resolution original stored; ≤2048 px inference copy created" },
+          { stage: 2, type: "visible", text: "Qwen3-VL provider confirmed reachable" },
+          { stage: 3, type: "estimate", text: "Draft class: Rucksack / Tagesrucksack" },
+          { stage: 3, type: "estimate", text: "Draft price: 28 CHF" },
+          { stage: 4, type: "visible", text: "Evidence: textile surface, shoulder straps, zipper form" },
+          { stage: 4, type: "unknown", text: "Brand: null — no readable mark" },
+          { stage: 5, type: "visible", text: "Reviewer compares evidence against the photo" },
+          { stage: 6, type: "visible", text: "Listing persisted to PostgreSQL" },
+          { stage: 7, type: "visible", text: "Price mapped to 28 CHF on the Ricardo form" },
+          { stage: 8, type: "visible", text: "Automation stops at the review screen — a human clicks publish" }
+        ],
+        research: [
+          { stage: 0, type: "visible", text: "Candidate labels defined: bag, backpack, rucksack" },
+          { stage: 1, type: "estimate", text: "OWL-ViT proposes a backpack-region box" },
+          { stage: 2, type: "visible", text: "Region cropped for focused captioning" },
+          { stage: 3, type: "estimate", text: "BLIP caption: \"a grey backpack on a table\"" },
+          { stage: 4, type: "unknown", text: "Wikidata: no exact entity match" },
+          { stage: 4, type: "estimate", text: "Text-based weight estimate: ~450 g (wide interval)" },
+          { stage: 5, type: "visible", text: "Annotated image and table exported for review" }
+        ]
+      },
+      de: {
+        recovery: [
+          { stage: 0, type: "visible", text: "Rohes Kamerabild erfasst" },
+          { stage: 1, type: "visible", text: "Bild auf ≤1024 px verkleinert und ratenbegrenzt" },
+          { stage: 2, type: "visible", text: "Detektor für diese Szene ausgewählt" },
+          { stage: 3, type: "estimate", text: "Kandidat: Stuhl · 0.87" },
+          { stage: 3, type: "estimate", text: "Kandidat: Rucksack · 0.81" },
+          { stage: 3, type: "estimate", text: "Kandidat: Flasche · 0.73" },
+          { stage: 4, type: "visible", text: "Boxen auf normalisierte [0,1]-Geometrie begrenzt" },
+          { stage: 5, type: "visible", text: "Live-Overlay für den Bediener angezeigt" },
+          { stage: 6, type: "visible", text: "Gewählter Ausschnitt und Label in der Warteschlange gespeichert" }
+        ],
+        sell: [
+          { stage: 0, type: "visible", text: "1 Produktfoto empfangen (JPEG)" },
+          { stage: 1, type: "visible", text: "Vollauflösendes Original gespeichert; ≤2048-px-Inferenzkopie erstellt" },
+          { stage: 2, type: "visible", text: "Qwen3-VL-Anbieter als erreichbar bestätigt" },
+          { stage: 3, type: "estimate", text: "Entwurfsklasse: Rucksack / Tagesrucksack" },
+          { stage: 3, type: "estimate", text: "Entwurfspreis: 28 CHF" },
+          { stage: 4, type: "visible", text: "Evidenz: Textiloberfläche, Trageriemen, Reissverschlussform" },
+          { stage: 4, type: "unknown", text: "Marke: null — kein lesbares Zeichen" },
+          { stage: 5, type: "visible", text: "Prüfer vergleicht Evidenz mit dem Foto" },
+          { stage: 6, type: "visible", text: "Inserat in PostgreSQL gespeichert" },
+          { stage: 7, type: "visible", text: "Preis als 28 CHF auf das Ricardo-Formular übertragen" },
+          { stage: 8, type: "visible", text: "Automatisierung stoppt am Prüfbildschirm — ein Mensch klickt veröffentlichen" }
+        ],
+        research: [
+          { stage: 0, type: "visible", text: "Kandidaten-Labels definiert: Tasche, Rucksack, Rucksack" },
+          { stage: 1, type: "estimate", text: "OWL-ViT schlägt eine Rucksack-Region vor" },
+          { stage: 2, type: "visible", text: "Region für fokussierte Beschreibung zugeschnitten" },
+          { stage: 3, type: "estimate", text: "BLIP-Beschreibung: „ein grauer Rucksack auf einem Tisch“" },
+          { stage: 4, type: "unknown", text: "Wikidata: keine exakte Entitätszuordnung" },
+          { stage: 4, type: "estimate", text: "Textbasierte Gewichtsschätzung: ~450 g (weites Intervall)" },
+          { stage: 5, type: "visible", text: "Annotiertes Bild und Tabelle für die Prüfung exportiert" }
+        ]
+      }
+    };
+
     const contractRowsByLang = {
       en: [
         ["className", "Rucksack / Tagesrucksack", "estimate", "Model interpretation; verify category"],
@@ -806,6 +906,26 @@
       inspector.querySelector(".input").textContent = stage.input;
       inspector.querySelector(".output").textContent = stage.output;
       inspector.querySelector(".decision span").textContent = stage.control;
+
+      const facts = factTimelineByLang[lang][activePipeline];
+      const known = facts.filter(f => f.stage <= activeStage);
+      const pending = facts.filter(f => f.stage > activeStage);
+      const example = document.getElementById("stage-example");
+      example.innerHTML = `<div class="eyebrow example-eyebrow">${T.exampleEyebrow}</div><p class="example-sub"></p><div class="example-list"></div>`;
+      example.querySelector(".example-sub").textContent = data.exampleContext;
+      const exampleList = example.querySelector(".example-list");
+      known.forEach(fact => {
+        const chip = document.createElement("div");
+        chip.className = `example-chip ${fact.type}`;
+        chip.textContent = fact.text;
+        exampleList.appendChild(chip);
+      });
+      pending.forEach(fact => {
+        const chip = document.createElement("div");
+        chip.className = "example-chip pending";
+        chip.textContent = fact.text;
+        exampleList.appendChild(chip);
+      });
     }
 
     document.querySelectorAll(".pipeline-tab").forEach(tab => tab.addEventListener("click", () => {
