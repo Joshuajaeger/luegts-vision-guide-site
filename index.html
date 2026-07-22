@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive, evidence-based tour of the LUEGTS vision system.">
+  <title>LUEGTS — Vision system, explained</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f4f1e8;
+      --muted: #aaa99f;
+      --faint: #6f706b;
+      --paper: #0c0e0d;
+      --panel: #131614;
+      --panel-2: #181c19;
+      --line: #303630;
+      --recovery: #b8ff62;
+      --sell: #ffb86b;
+      --research: #8ab8ff;
+      --risk: #ff786f;
+      --radius: 24px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 80% 4%, rgba(184, 255, 98, .08), transparent 28rem),
+        radial-gradient(circle at 14% 28%, rgba(138, 184, 255, .07), transparent 30rem),
+        var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.55;
+    }
+
+    a { color: inherit; }
+    button { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    .skip-link {
+      position: fixed; left: 1rem; top: -5rem; z-index: 100;
+      padding: .7rem 1rem; border-radius: 999px; background: var(--ink); color: var(--paper);
+    }
+    .skip-link:focus { top: 1rem; }
+
+    .progress {
+      position: fixed; inset: 0 auto auto 0; width: 0; height: 3px; z-index: 80;
+      background: linear-gradient(90deg, var(--recovery), var(--sell), var(--research));
+    }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      min-height: 64px; padding: .75rem clamp(1rem, 4vw, 4rem);
+      background: rgba(12, 14, 13, .82); border-bottom: 1px solid rgba(255,255,255,.09);
+      backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: .75rem; font-weight: 800; letter-spacing: .12em; }
+    .brand-mark {
+      width: 1.8rem; aspect-ratio: 1; display: grid; place-items: center;
+      border: 1px solid var(--recovery); border-radius: 50%; color: var(--recovery); font-size: .72rem;
+    }
+    .topnav { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; }
+    .topnav a {
+      padding: .45rem .7rem; color: var(--muted); text-decoration: none; white-space: nowrap;
+      border-radius: 999px; font-size: .82rem;
+    }
+    .topnav a:hover { color: var(--ink); background: var(--panel-2); }
+
+    main { overflow: clip; }
+    section, .hero { width: min(1180px, calc(100% - 2rem)); margin-inline: auto; }
+    section { padding: clamp(4.5rem, 9vw, 8rem) 0; }
+    .kicker, .eyebrow {
+      color: var(--muted); font-family: var(--mono); font-size: .73rem; letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    .section-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, .55fr); gap: 3rem; align-items: end; margin-bottom: 2.5rem; }
+    .section-head h2 { margin: .5rem 0 0; max-width: 15ch; font-size: clamp(2.3rem, 5vw, 5rem); line-height: .95; letter-spacing: -.055em; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 1.02rem; }
+
+    .hero { min-height: calc(100svh - 64px); display: grid; align-content: center; padding: 5rem 0; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(21rem, .85fr); gap: clamp(2rem, 7vw, 7rem); align-items: center; }
+    .hero h1 { margin: .8rem 0 1.5rem; font-size: clamp(4.4rem, 13vw, 10rem); line-height: .73; letter-spacing: -.085em; }
+    .hero h1 span { display: block; margin-left: .55em; color: transparent; -webkit-text-stroke: 1px rgba(244,241,232,.7); }
+    .hero-copy { max-width: 47rem; color: var(--muted); font-size: clamp(1.08rem, 2vw, 1.35rem); }
+    .hero-copy strong { color: var(--ink); font-weight: 600; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+      min-height: 46px; padding: .65rem 1rem; border: 1px solid var(--line); border-radius: 999px;
+      background: var(--ink); color: var(--paper); text-decoration: none; font-weight: 700;
+    }
+    .button.secondary { background: transparent; color: var(--ink); }
+    .button:hover { transform: translateY(-2px); }
+
+    .hero-instrument {
+      position: relative; min-height: 30rem; padding: 1rem; border: 1px solid var(--line); border-radius: 2rem;
+      background: linear-gradient(145deg, rgba(255,255,255,.04), transparent 55%);
+    }
+    .scope {
+      position: absolute; inset: 1rem; overflow: hidden; border-radius: 1.35rem;
+      background:
+        linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px),
+        radial-gradient(circle at 50% 45%, #303a31, #111512 64%);
+      background-size: 42px 42px, 42px 42px, auto;
+    }
+    .scanline { position: absolute; inset: 0 0 auto; height: 2px; background: var(--recovery); box-shadow: 0 0 18px var(--recovery); animation: scan 4s ease-in-out infinite; }
+    .box { position: absolute; border: 1.5px solid var(--recovery); border-radius: .35rem; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+    .box::before { content: attr(data-label); position: absolute; left: -1px; bottom: 100%; padding: .2rem .38rem; background: var(--recovery); color: #10140d; font: 700 .62rem var(--mono); white-space: nowrap; }
+    .box.one { width: 37%; height: 27%; top: 18%; left: 11%; animation: breathe 3.4s ease-in-out infinite; }
+    .box.two { width: 27%; height: 38%; top: 47%; left: 54%; animation: breathe 3.4s .8s ease-in-out infinite; }
+    .box.three { width: 18%; height: 17%; top: 23%; left: 69%; animation: breathe 3.4s 1.3s ease-in-out infinite; }
+    .instrument-readout { position: absolute; inset: auto 1.8rem 1.7rem; display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font: .67rem var(--mono); text-transform: uppercase; }
+    @keyframes scan { 0%,100% { transform: translateY(1rem); opacity:.4; } 50% { transform: translateY(24rem); opacity:1; } }
+    @keyframes breathe { 50% { border-color: #fff; filter: brightness(1.25); } }
+
+    .principles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--line); }
+    .principle { min-height: 13rem; padding: 1.5rem; background: var(--panel); }
+    .principle .number { color: var(--faint); font: .75rem var(--mono); }
+    .principle h3 { margin: 2.8rem 0 .7rem; font-size: 1.35rem; }
+    .principle p { margin: 0; color: var(--muted); }
+
+    .pipeline-shell { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+    .pipeline-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
+    .pipeline-tab {
+      position: relative; min-height: 5.5rem; padding: 1rem 1.2rem; border: 0; border-right: 1px solid var(--line);
+      background: transparent; color: var(--muted); text-align: left; cursor: pointer;
+    }
+    .pipeline-tab:last-child { border-right: 0; }
+    .pipeline-tab strong { display: block; color: var(--ink); font-size: 1rem; }
+    .pipeline-tab span { font-size: .78rem; }
+    .pipeline-tab[aria-selected="true"] { background: var(--panel-2); }
+    .pipeline-tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 1rem -1px; height: 2px; background: var(--accent); }
+    .pipeline-tab[data-pipeline="recovery"] { --accent: var(--recovery); }
+    .pipeline-tab[data-pipeline="sell"] { --accent: var(--sell); }
+    .pipeline-tab[data-pipeline="research"] { --accent: var(--research); }
+    .pipeline-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(19rem, .65fr); min-height: 35rem; }
+    .stage-map { padding: 1.5rem; border-right: 1px solid var(--line); }
+    .stage-context { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+    .stage-context strong { font-size: 1.12rem; }
+    .stage-context span { color: var(--muted); font: .7rem var(--mono); text-transform: uppercase; }
+    .stage-list { display: grid; gap: .55rem; }
+    .stage {
+      display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: .8rem; align-items: center;
+      width: 100%; padding: .8rem; border: 1px solid transparent; border-radius: 1rem; background: transparent;
+      color: var(--ink); text-align: left; cursor: pointer;
+    }
+    .stage:hover, .stage[aria-current="step"] { border-color: var(--line); background: rgba(255,255,255,.035); }
+    .stage[aria-current="step"] .stage-index { color: var(--paper); background: var(--accent); }
+    .stage-index { display: grid; place-items: center; width: 2.3rem; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); font: .7rem var(--mono); }
+    .stage-title { display: block; font-weight: 700; }
+    .stage-sub { display: block; color: var(--muted); font-size: .78rem; }
+    .stage-kind { color: var(--faint); font: .65rem var(--mono); text-transform: uppercase; }
+    .stage-inspector { padding: 1.5rem; background: var(--panel-2); }
+    .inspector-sticky { position: sticky; top: 90px; }
+    .inspector-number { color: var(--accent); font: .72rem var(--mono); text-transform: uppercase; }
+    .stage-inspector h3 { margin: .75rem 0 .8rem; font-size: 1.75rem; line-height: 1.05; }
+    .stage-inspector p { color: var(--muted); }
+    .io { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 1.3rem 0; }
+    .io div { padding: .75rem; border: 1px solid var(--line); border-radius: .8rem; }
+    .io span { display: block; color: var(--faint); font: .62rem var(--mono); text-transform: uppercase; }
+    .io strong { display: block; margin-top: .25rem; font-size: .83rem; }
+    .decision { padding: .85rem; border-left: 2px solid var(--accent); background: rgba(255,255,255,.03); color: var(--muted); font-size: .84rem; }
+
+    .atlas-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+    .filters { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .filter {
+      padding: .48rem .72rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .filter[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+    .atlas-count { color: var(--faint); font: .73rem var(--mono); }
+    .model-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+    .model-card {
+      position: relative; min-height: 21rem; padding: 1.2rem; border: 1px solid var(--line); border-radius: 1.2rem;
+      background: linear-gradient(145deg, rgba(255,255,255,.035), transparent 60%), var(--panel);
+      cursor: pointer; transition: transform .2s ease, border-color .2s ease;
+    }
+    .model-card:hover { transform: translateY(-3px); border-color: #555e55; }
+    .model-card[hidden] { display: none; }
+    .model-card .status { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font: .65rem var(--mono); text-transform: uppercase; }
+    .status-dot { display: inline-block; width: .5rem; aspect-ratio: 1; margin-right: .35rem; border-radius: 50%; background: var(--card-accent); box-shadow: 0 0 10px var(--card-accent); }
+    .model-card h3 { margin: 2.2rem 0 .25rem; font-size: 1.45rem; line-height: 1.05; }
+    .model-id { color: var(--faint); font: .67rem var(--mono); overflow-wrap: anywhere; }
+    .model-role { margin: 1.1rem 0; color: var(--muted); font-size: .9rem; }
+    .capabilities { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .capability { padding: .28rem .46rem; border: 1px solid var(--line); border-radius: .4rem; color: var(--muted); font: .62rem var(--mono); }
+    .card-cta { position: absolute; inset: auto 1.2rem 1rem; color: var(--card-accent); font: .68rem var(--mono); text-transform: uppercase; }
+
+    dialog {
+      width: min(780px, calc(100% - 1.5rem)); max-height: calc(100svh - 2rem); padding: 0; overflow: auto;
+      border: 1px solid var(--line); border-radius: 1.4rem; background: var(--panel); color: var(--ink); box-shadow: 0 40px 120px #000;
+    }
+    dialog::backdrop { background: rgba(0,0,0,.7); backdrop-filter: blur(7px); }
+    .modal-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; gap: 1rem; padding: 1.2rem; background: rgba(19,22,20,.94); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }
+    .modal-head h3 { margin: 0; font-size: 1.6rem; }
+    .close { width: 2.4rem; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+    .modal-body { padding: 1.2rem; }
+    .modal-summary { color: var(--muted); font-size: 1.08rem; }
+    .model-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7rem; margin: 1.4rem 0; }
+    .model-fact { padding: .9rem; border: 1px solid var(--line); border-radius: .8rem; }
+    .model-fact span { display: block; color: var(--faint); font: .63rem var(--mono); text-transform: uppercase; }
+    .model-fact strong { display: block; margin-top: .3rem; font-size: .88rem; }
+    .model-notes { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+    .note { padding: 1rem; border-radius: .9rem; background: var(--panel-2); }
+    .note.risk { border-left: 2px solid var(--risk); }
+    .note h4 { margin: 0 0 .4rem; font-size: .85rem; }
+    .note p { margin: 0; color: var(--muted); font-size: .84rem; }
+    .sources { margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+    .sources a { color: var(--research); font-size: .82rem; }
+
+    .scenario { display: grid; grid-template-columns: .9fr 1.1fr; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .controls { padding: 1.5rem; background: var(--panel); }
+    .control { margin: 1.3rem 0; }
+    .control label { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .55rem; font-weight: 650; }
+    .control output { color: var(--muted); font: .7rem var(--mono); }
+    input[type="range"] { width: 100%; accent-color: var(--recovery); }
+    .scenario-output { display: grid; align-content: center; min-height: 32rem; padding: clamp(1.5rem, 5vw, 4rem); background: var(--panel-2); }
+    .scenario-output .route { color: var(--faint); font: .72rem var(--mono); text-transform: uppercase; }
+    .scenario-output h3 { margin: .7rem 0; max-width: 15ch; font-size: clamp(2rem, 4vw, 3.5rem); line-height: .96; letter-spacing: -.04em; }
+    .scenario-output p { color: var(--muted); }
+    .route-chain { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: 1rem; }
+    .route-chain span { padding: .4rem .55rem; border: 1px solid var(--line); border-radius: .5rem; font: .65rem var(--mono); }
+    .route-chain i { color: var(--faint); font-style: normal; }
+
+    .evidence-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 1rem; }
+    .evidence-photo, .contract { min-height: 31rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+    .evidence-photo { position: relative; overflow: hidden; padding: 1.2rem; background: radial-gradient(ellipse at 50% 60%, #46423a, #171a17 55%, #0e100f 80%); }
+    .object-shape { position: absolute; width: 42%; height: 57%; left: 29%; top: 21%; border: 1px solid #8e8c82; border-radius: 10% 10% 27% 27% / 6% 6% 18% 18%; background: linear-gradient(100deg, #232724, #85877d 50%, #2b2f2b 53%, #1b1e1c); transform: rotate(-4deg); box-shadow: 0 30px 45px rgba(0,0,0,.5); }
+    .object-shape::after { content: ""; position: absolute; width: 35%; height: 8%; left: 32%; top: 6%; border: 1px solid #bbb; border-radius: 50%; }
+    .evidence-tag { position: absolute; max-width: 14rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: rgba(12,14,13,.88); color: var(--muted); font: .65rem var(--mono); }
+    .evidence-tag::before { content: ""; display: inline-block; width: .45rem; aspect-ratio: 1; margin-right: .4rem; border-radius: 50%; background: var(--tag); }
+    .evidence-tag.visible { --tag: var(--recovery); top: 14%; left: 6%; }
+    .evidence-tag.estimate { --tag: var(--sell); right: 4%; top: 45%; }
+    .evidence-tag.unknown { --tag: var(--risk); left: 7%; bottom: 7%; }
+    .contract { padding: 1.2rem; }
+    .contract-row { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; padding: .82rem 0; border-bottom: 1px solid var(--line); }
+    .contract-row:last-child { border-bottom: 0; }
+    .contract-key { color: var(--faint); font: .66rem var(--mono); }
+    .contract-value strong { display: block; font-size: .91rem; }
+    .contract-value span { color: var(--muted); font-size: .76rem; }
+    .claim { display: inline-flex; align-items: center; gap: .35rem; margin-top: .35rem; padding: .2rem .4rem; border-radius: .35rem; font: .61rem var(--mono); }
+    .claim.visible { color: var(--recovery); background: rgba(184,255,98,.08); }
+    .claim.estimate { color: var(--sell); background: rgba(255,184,107,.08); }
+    .claim.unknown { color: var(--risk); background: rgba(255,120,111,.08); }
+
+    .confidence-table { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .confidence-row { display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--line); gap: 1px; }
+    .confidence-row > div { padding: 1.2rem; background: var(--panel); }
+    .confidence-row.header > div { color: var(--faint); font: .67rem var(--mono); text-transform: uppercase; }
+    .confidence-row strong { color: var(--ink); }
+    .confidence-row p { margin: .4rem 0 0; color: var(--muted); font-size: .84rem; }
+
+    .sources-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7rem; }
+    .source-card { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: .9rem; text-decoration: none; background: var(--panel); }
+    .source-card:hover { border-color: var(--research); }
+    .source-card span { color: var(--muted); font-size: .78rem; }
+    .source-card b { color: var(--research); }
+
+    footer { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0 5rem; border-top: 1px solid var(--line); color: var(--muted); }
+    footer strong { color: var(--ink); letter-spacing: .1em; }
+    .footer-grid { display: flex; justify-content: space-between; gap: 2rem; }
+
+    @media (max-width: 900px) {
+      .hero-grid, .section-head, .pipeline-body, .scenario, .evidence-grid { grid-template-columns: 1fr; }
+      .hero-instrument { min-height: 24rem; }
+      .stage-map { border-right: 0; border-bottom: 1px solid var(--line); }
+      .model-grid { grid-template-columns: repeat(2, 1fr); }
+      .principles { grid-template-columns: 1fr; }
+      .scenario-output { min-height: 24rem; }
+    }
+    @media (max-width: 620px) {
+      .topnav a:nth-child(-n+2) { display: none; }
+      .hero h1 { font-size: clamp(4rem, 23vw, 7rem); }
+      .pipeline-tabs { grid-template-columns: 1fr; }
+      .pipeline-tab { min-height: 4.4rem; border-right: 0; border-bottom: 1px solid var(--line); }
+      .model-grid, .model-facts, .model-notes, .sources-grid { grid-template-columns: 1fr; }
+      .confidence-row { grid-template-columns: 1fr; }
+      .confidence-row.header { display: none; }
+      .contract-row { grid-template-columns: 1fr; gap: .25rem; }
+      .footer-grid { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+
+    .lang-toggle {
+      flex: none; padding: .45rem .85rem; border: 1px solid var(--line); border-radius: 999px;
+      background: transparent; color: var(--ink); font: 700 .78rem var(--mono); letter-spacing: .06em; cursor: pointer;
+    }
+    .lang-toggle:hover { background: var(--panel-2); }
+  </style>
+</head>
+<body>
+  <a class="skip-link" data-i18n="skipLink" href="#main">Skip to the system</a>
+  <div class="progress" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">L</span> LUEGTS</div>
+    <nav class="topnav" id="topnav" aria-label="Page sections">
+      <a href="#system" data-i18n="navSystem">System</a>
+      <a href="#models" data-i18n="navModels">Models</a>
+      <a href="#decide" data-i18n="navDecide">Decision lab</a>
+      <a href="#evidence" data-i18n="navEvidence">Evidence</a>
+      <a href="#sources" data-i18n="navSources">Sources</a>
+    </nav>
+    <button class="lang-toggle" id="lang-toggle" type="button">DE</button>
+  </header>
+
+  <main id="main">
+    <div class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="kicker" data-i18n="heroKicker">Interactive vision architecture · July 2026</div>
+          <h1>LUEGTS<span data-i18n="heroSpan">SEES.</span></h1>
+          <p class="hero-copy" data-i18n-html="heroCopyHtml">
+            One vision core, two operational tempos. <strong>A rapid stream asks where reusable objects are.</strong>
+            A deliberate photograph asks what an article is, what the image proves, and how to sell it responsibly.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="#system"><span data-i18n="heroEnter">Enter the system</span> <span aria-hidden="true">↓</span></a>
+            <a class="button secondary" href="readme.html" data-i18n="heroReadme">Technical README</a>
+          </div>
+        </div>
+        <div class="hero-instrument" id="hero-instrument" aria-label="Animated illustration of objects being localized in a camera frame">
+          <div class="scope">
+            <div class="scanline"></div>
+            <div class="box one" data-label="chair · 0.87"></div>
+            <div class="box two" data-label="backpack · 0.81"></div>
+            <div class="box three" data-label="bottle · 0.73"></div>
+          </div>
+          <div class="instrument-readout"><span data-i18n="readoutLeft">geometry / stream</span><span data-i18n="readoutRight">evidence / static</span></div>
+        </div>
+      </div>
+    </div>
+
+    <section aria-labelledby="thesis-title">
+      <div class="section-head">
+        <div><div class="eyebrow" data-i18n="thesisEyebrow">Architecture thesis</div><h2 id="thesis-title" data-i18n="thesisTitle">The input tempo changes the intelligence.</h2></div>
+        <p data-i18n="thesisCopy">A detector and a vision-language model do not solve the same problem. LUEGTS keeps their contracts separate, then joins them through validated image, geometry, evidence, and marketplace interfaces.</p>
+      </div>
+      <div class="principles">
+        <article class="principle"><span class="number" data-i18n="principle1Num">01 / RAPID</span><h3 data-i18n="principle1Title">Localize first</h3><p data-i18n="principle1Body">Small, frequent camera frames trade descriptive depth for responsive bounding boxes and a recoverable crop.</p></article>
+        <article class="principle"><span class="number" data-i18n="principle2Num">02 / STATIC</span><h3 data-i18n="principle2Title">Understand deeply</h3><p data-i18n="principle2Body">A preserved product photograph gives a multimodal model time to reason about visible attributes and listing language.</p></article>
+        <article class="principle"><span class="number" data-i18n="principle3Num">03 / CONTROL</span><h3 data-i18n="principle3Title">Publish with evidence</h3><p data-i18n="principle3Body">Schema validation, explicit uncertainties, and a human review gate prevent fluent output from becoming an unsupported fact.</p></article>
+      </div>
+    </section>
+
+    <section id="system" aria-labelledby="system-title">
+      <div class="section-head">
+        <div><div class="eyebrow" data-i18n="systemEyebrow">01 · End-to-end system</div><h2 id="system-title" data-i18n="systemTitle">Follow every stage.</h2></div>
+        <p data-i18n="systemCopy">Select a lane, then select any stage. The inspector explains its input, output, operational purpose, and control point in business language.</p>
+      </div>
+      <div class="pipeline-shell">
+        <div class="pipeline-tabs" role="tablist" data-i18n-aria="pipelineTablistAria" aria-label="Vision pipelines">
+          <button class="pipeline-tab" id="tab-recovery" role="tab" aria-selected="true" aria-controls="pipeline-panel" data-pipeline="recovery"><strong data-i18n="tabRecoveryLabel">Recovery</strong><span data-i18n="tabRecoverySub">Rapid stream · locate articles</span></button>
+          <button class="pipeline-tab" id="tab-sell" role="tab" aria-selected="false" aria-controls="pipeline-panel" data-pipeline="sell"><strong data-i18n="tabSellLabel">Sell</strong><span data-i18n="tabSellSub">Static image · build listing</span></button>
+          <button class="pipeline-tab" id="tab-research" role="tab" aria-selected="false" aria-controls="pipeline-panel" data-pipeline="research"><strong data-i18n="tabResearchLabel">Research</strong><span data-i18n="tabResearchSub">Notebook · test hypotheses</span></button>
+        </div>
+        <div class="pipeline-body" id="pipeline-panel" role="tabpanel" aria-live="polite">
+          <div class="stage-map">
+            <div class="stage-context"><strong id="pipeline-question"></strong><span id="pipeline-tempo"></span></div>
+            <div class="stage-list" id="stage-list"></div>
+          </div>
+          <aside class="stage-inspector"><div class="inspector-sticky" id="stage-inspector"></div></aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="models" aria-labelledby="models-title">
+      <div class="section-head">
+        <div><div class="eyebrow" data-i18n="modelsEyebrow">02 · Model atlas</div><h2 id="models-title" data-i18n="modelsTitle">Every model has a job—and a boundary.</h2></div>
+        <p data-i18n="modelsCopy">This is the complete model inventory found in the runtime and research code. “Optional” means available behind explicit configuration; “research” means it is not in the production default.</p>
+      </div>
+      <div class="atlas-tools">
+        <div class="filters" data-i18n-aria="filtersAria" aria-label="Filter models">
+          <button class="filter" data-filter="all" aria-pressed="true" data-i18n="filterAll">All</button>
+          <button class="filter" data-filter="runtime" aria-pressed="false" data-i18n="filterRuntime">Runtime</button>
+          <button class="filter" data-filter="optional" aria-pressed="false" data-i18n="filterOptional">Optional</button>
+          <button class="filter" data-filter="research" aria-pressed="false" data-i18n="filterResearch">Research</button>
+          <button class="filter" data-filter="nonmodel" aria-pressed="false" data-i18n="filterNonmodel">Knowledge & rules</button>
+        </div>
+        <div class="atlas-count" id="atlas-count"></div>
+      </div>
+      <div class="model-grid" id="model-grid"></div>
+    </section>
+
+    <section id="decide" aria-labelledby="decide-title">
+      <div class="section-head">
+        <div><div class="eyebrow" data-i18n="decideEyebrow">03 · Decision lab</div><h2 id="decide-title" data-i18n="decideTitle">Change the workload. Watch the architecture respond.</h2></div>
+        <p data-i18n="decideCopy">This is a transparent rule-based explainer, not a benchmark. It shows why throughput, vocabulary, privacy, and descriptive depth lead to different paths.</p>
+      </div>
+      <div class="scenario">
+        <div class="controls">
+          <div class="control"><label for="tempo"><span data-i18n="controlTempo">Input tempo</span> <output id="tempo-out">Live stream</output></label><input id="tempo" type="range" min="0" max="100" value="82"></div>
+          <div class="control"><label for="vocabulary"><span data-i18n="controlVocabulary">Vocabulary breadth</span> <output id="vocabulary-out">Open world</output></label><input id="vocabulary" type="range" min="0" max="100" value="70"></div>
+          <div class="control"><label for="depth"><span data-i18n="controlDepth">Description depth</span> <output id="depth-out">Location only</output></label><input id="depth" type="range" min="0" max="100" value="18"></div>
+          <div class="control"><label for="privacy"><span data-i18n="controlPrivacy">On-device priority</span> <output id="privacy-out">Balanced</output></label><input id="privacy" type="range" min="0" max="100" value="45"></div>
+        </div>
+        <div class="scenario-output" aria-live="polite">
+          <div class="route" id="scenario-route"></div>
+          <h3 id="scenario-title"></h3>
+          <p id="scenario-copy"></p>
+          <div class="route-chain" id="scenario-chain"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="evidence" aria-labelledby="evidence-title">
+      <div class="section-head">
+        <div><div class="eyebrow" data-i18n="evidenceEyebrow">04 · Evidence contract</div><h2 id="evidence-title" data-i18n="evidenceTitle">A useful listing knows what it does not know.</h2></div>
+        <p data-i18n="evidenceCopy">The sell pipeline separates direct visual evidence, estimates, and unknowns. This distinction matters more to marketplace quality than a confident-sounding paragraph.</p>
+      </div>
+      <div class="evidence-grid">
+        <div class="evidence-photo" id="evidence-photo" aria-label="Abstract product photograph with evidence annotations">
+          <div class="object-shape"></div>
+          <div class="evidence-tag visible" data-i18n="evidenceTagVisible">Visible: grey textile surface</div>
+          <div class="evidence-tag estimate" data-i18n="evidenceTagEstimate">Estimate: backpack, medium</div>
+          <div class="evidence-tag unknown" data-i18n="evidenceTagUnknown">Unknown: zipper interior</div>
+        </div>
+        <div class="contract" id="contract"></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="confidence-title">
+      <div class="section-head">
+        <div><div class="eyebrow" data-i18n="confidenceEyebrow">05 · Scientific caution</div><h2 id="confidence-title" data-i18n="confidenceTitle">“Confidence” is not one universal number.</h2></div>
+        <p data-i18n="confidenceCopy">Scores from different model families are not directly comparable, and none automatically equals the probability that a marketplace claim is true.</p>
+      </div>
+      <div class="confidence-table">
+        <div class="confidence-row header"><div data-i18n="confidenceColSignal">Signal</div><div data-i18n="confidenceColMeans">What it means</div><div data-i18n="confidenceColNot">What it does not mean</div></div>
+        <div id="confidence-rows"></div>
+      </div>
+    </section>
+
+    <section id="sources" aria-labelledby="sources-title">
+      <div class="section-head">
+        <div><div class="eyebrow" data-i18n="sourcesEyebrow">06 · Primary evidence</div><h2 id="sources-title" data-i18n="sourcesTitle">Claims you can inspect.</h2></div>
+        <p data-i18n="sourcesCopy">Model descriptions come from papers, official model cards, and official documentation. Vendor benchmarks are treated as vendor-reported and are not compared across unlike hardware or datasets.</p>
+      </div>
+      <div class="sources-grid" id="sources-grid"></div>
+    </section>
+  </main>
+
+  <dialog id="model-dialog" aria-labelledby="dialog-title">
+    <div class="modal-head"><div><div class="eyebrow" id="dialog-status"></div><h3 id="dialog-title"></h3></div><button class="close" id="dialog-close" aria-label="Close model details">×</button></div>
+    <div class="modal-body" id="dialog-body"></div>
+  </dialog>
+
+  <footer>
+    <div class="footer-grid"><div><strong>LUEGTS</strong><br><span data-i18n="footerTag">Vision architecture, explained.</span></div><div data-i18n-html="footerNoteHtml">Architecture reflects the repository on 20 July 2026.<br>Operational performance still requires measurement on target hardware and local images.</div></div>
+  </footer>
+
+  <script>
+    const STRINGS = {
+      en: {
+        pageTitle: "LUEGTS — Vision system, explained",
+        pageDescription: "An interactive, evidence-based tour of the LUEGTS vision system.",
+        skipLink: "Skip to the system",
+        navSystem: "System", navModels: "Models", navDecide: "Decision lab", navEvidence: "Evidence", navSources: "Sources",
+        topnavAria: "Page sections",
+        heroKicker: "Interactive vision architecture · July 2026",
+        heroSpan: "SEES.",
+        heroCopyHtml: "One vision core, two operational tempos. <strong>A rapid stream asks where reusable objects are.</strong> A deliberate photograph asks what an article is, what the image proves, and how to sell it responsibly.",
+        heroEnter: "Enter the system",
+        heroReadme: "Technical README",
+        heroInstrumentAria: "Animated illustration of objects being localized in a camera frame",
+        readoutLeft: "geometry / stream", readoutRight: "evidence / static",
+        thesisEyebrow: "Architecture thesis",
+        thesisTitle: "The input tempo changes the intelligence.",
+        thesisCopy: "A detector and a vision-language model do not solve the same problem. LUEGTS keeps their contracts separate, then joins them through validated image, geometry, evidence, and marketplace interfaces.",
+        principle1Num: "01 / RAPID", principle1Title: "Localize first", principle1Body: "Small, frequent camera frames trade descriptive depth for responsive bounding boxes and a recoverable crop.",
+        principle2Num: "02 / STATIC", principle2Title: "Understand deeply", principle2Body: "A preserved product photograph gives a multimodal model time to reason about visible attributes and listing language.",
+        principle3Num: "03 / CONTROL", principle3Title: "Publish with evidence", principle3Body: "Schema validation, explicit uncertainties, and a human review gate prevent fluent output from becoming an unsupported fact.",
+        systemEyebrow: "01 · End-to-end system", systemTitle: "Follow every stage.",
+        systemCopy: "Select a lane, then select any stage. The inspector explains its input, output, operational purpose, and control point in business language.",
+        pipelineTablistAria: "Vision pipelines",
+        tabRecoveryLabel: "Recovery", tabRecoverySub: "Rapid stream · locate articles",
+        tabSellLabel: "Sell", tabSellSub: "Static image · build listing",
+        tabResearchLabel: "Research", tabResearchSub: "Notebook · test hypotheses",
+        modelsEyebrow: "02 · Model atlas", modelsTitle: "Every model has a job—and a boundary.",
+        modelsCopy: "This is the complete model inventory found in the runtime and research code. “Optional” means available behind explicit configuration; “research” means it is not in the production default.",
+        filtersAria: "Filter models",
+        filterAll: "All", filterRuntime: "Runtime", filterOptional: "Optional", filterResearch: "Research", filterNonmodel: "Knowledge & rules",
+        decideEyebrow: "03 · Decision lab", decideTitle: "Change the workload. Watch the architecture respond.",
+        decideCopy: "This is a transparent rule-based explainer, not a benchmark. It shows why throughput, vocabulary, privacy, and descriptive depth lead to different paths.",
+        controlTempo: "Input tempo", controlVocabulary: "Vocabulary breadth", controlDepth: "Description depth", controlPrivacy: "On-device priority",
+        evidenceEyebrow: "04 · Evidence contract", evidenceTitle: "A useful listing knows what it does not know.",
+        evidenceCopy: "The sell pipeline separates direct visual evidence, estimates, and unknowns. This distinction matters more to marketplace quality than a confident-sounding paragraph.",
+        evidenceTagVisible: "Visible: grey textile surface", evidenceTagEstimate: "Estimate: backpack, medium", evidenceTagUnknown: "Unknown: zipper interior",
+        evidencePhotoAria: "Abstract product photograph with evidence annotations",
+        contractEyebrow: "Validated listing object · illustrative",
+        confidenceEyebrow: "05 · Scientific caution", confidenceTitle: "“Confidence” is not one universal number.",
+        confidenceCopy: "Scores from different model families are not directly comparable, and none automatically equals the probability that a marketplace claim is true.",
+        confidenceColSignal: "Signal", confidenceColMeans: "What it means", confidenceColNot: "What it does not mean",
+        sourcesEyebrow: "06 · Primary evidence", sourcesTitle: "Claims you can inspect.",
+        sourcesCopy: "Model descriptions come from papers, official model cards, and official documentation. Vendor benchmarks are treated as vendor-reported and are not compared across unlike hardware or datasets.",
+        footerTag: "Vision architecture, explained.",
+        footerNoteHtml: "Architecture reflects the repository on 20 July 2026.<br>Operational performance still requires measurement on target hardware and local images.",
+        dialogArtifact: "Configured artifact", dialogLicense: "License / terms", dialogInput: "Input", dialogOutput: "Output",
+        dialogStrength: "Why it is useful", dialogRisk: "Failure boundary", dialogScience: "Scientific basis", dialogDecision: "Architecture decision",
+        dialogSourcesLabel: "Primary sources & repository evidence", dialogSourceWord: "Source", dialogRepoSource: "Repository source",
+        dialogCloseAria: "Close model details", inspectModelCta: "Inspect model ↗",
+        stageWord: "Stage", controlPointLabel: "Control point",
+        status: { runtime: "runtime", optional: "optional", research: "research", nonmodel: "nonmodel" },
+        claim: { visible: "● visible evidence", estimate: "◐ estimate", unknown: "○ unknown / verify" },
+        atlasCount: n => `${n} component${n === 1 ? "" : "s"} shown`,
+        rangeLabels: {
+          tempo: v => v > 65 ? "Live stream" : v > 35 ? "Several images" : "One photograph",
+          vocabulary: v => v > 65 ? "Open world" : v > 35 ? "Mixed" : "Known classes",
+          depth: v => v > 65 ? "Listing-grade" : v > 35 ? "Attributes" : "Location only",
+          privacy: v => v > 65 ? "On-device" : v > 35 ? "Balanced" : "Service acceptable"
+        }
+      },
+      de: {
+        pageTitle: "LUEGTS — Vision-System, erklärt",
+        pageDescription: "Eine interaktive, evidenzbasierte Tour durch das LUEGTS-Vision-System.",
+        skipLink: "Zum System springen",
+        navSystem: "System", navModels: "Modelle", navDecide: "Entscheidungslabor", navEvidence: "Evidenz", navSources: "Quellen",
+        topnavAria: "Seitenabschnitte",
+        heroKicker: "Interaktive Bildverarbeitungs-Architektur · Juli 2026",
+        heroSpan: "SIEHT.",
+        heroCopyHtml: "Ein visueller Kern, zwei Arbeitsrhythmen. <strong>Ein schneller Videostrom fragt, wo wiederverwendbare Gegenstände sind.</strong> Ein bewusst aufgenommenes Foto fragt, was ein Artikel ist, was das Bild belegt, und wie er verantwortungsvoll verkauft werden kann.",
+        heroEnter: "System betreten",
+        heroReadme: "Technisches README",
+        heroInstrumentAria: "Animierte Darstellung der Objektlokalisierung in einem Kamerabild",
+        readoutLeft: "Geometrie / Stream", readoutRight: "Evidenz / Statisch",
+        thesisEyebrow: "Architektur-These",
+        thesisTitle: "Das Eingabetempo verändert die Intelligenz.",
+        thesisCopy: "Ein Detektor und ein Vision-Language-Modell lösen nicht dasselbe Problem. LUEGTS hält ihre Verträge getrennt und verbindet sie anschliessend über validierte Bild-, Geometrie-, Evidenz- und Marktplatz-Schnittstellen.",
+        principle1Num: "01 / SCHNELL", principle1Title: "Zuerst lokalisieren", principle1Body: "Kleine, häufige Kamerabilder tauschen beschreibende Tiefe gegen reaktionsschnelle Bounding-Boxen und einen wiederherstellbaren Bildausschnitt.",
+        principle2Num: "02 / STATISCH", principle2Title: "Tiefgehend verstehen", principle2Body: "Ein bewahrtes Produktfoto gibt einem multimodalen Modell Zeit, über sichtbare Merkmale und Inseratstext nachzudenken.",
+        principle3Num: "03 / KONTROLLE", principle3Title: "Mit Evidenz veröffentlichen", principle3Body: "Schemavalidierung, explizite Unsicherheiten und eine menschliche Prüfschranke verhindern, dass flüssig klingende Ausgaben zu unbelegten Tatsachen werden.",
+        systemEyebrow: "01 · Durchgängiges System", systemTitle: "Jede Stufe im Überblick.",
+        systemCopy: "Wähle eine Spur, dann eine beliebige Stufe. Der Inspektor erklärt Eingabe, Ausgabe, betrieblichen Zweck und Kontrollpunkt in verständlicher Sprache.",
+        pipelineTablistAria: "Bildverarbeitungs-Pipelines",
+        tabRecoveryLabel: "Bergung", tabRecoverySub: "Schneller Stream · Artikel lokalisieren",
+        tabSellLabel: "Verkauf", tabSellSub: "Statisches Bild · Inserat erstellen",
+        tabResearchLabel: "Forschung", tabResearchSub: "Notebook · Hypothesen testen",
+        modelsEyebrow: "02 · Modell-Atlas", modelsTitle: "Jedes Modell hat eine Aufgabe – und eine Grenze.",
+        modelsCopy: "Dies ist das vollständige Modellinventar aus Produktiv- und Forschungscode. „Optional“ bedeutet verfügbar hinter expliziter Konfiguration; „Forschung“ bedeutet, dass es nicht im produktiven Standard enthalten ist.",
+        filtersAria: "Modelle filtern",
+        filterAll: "Alle", filterRuntime: "Laufzeit", filterOptional: "Optional", filterResearch: "Forschung", filterNonmodel: "Wissen & Regeln",
+        decideEyebrow: "03 · Entscheidungslabor", decideTitle: "Verändere die Arbeitslast. Beobachte, wie die Architektur reagiert.",
+        decideCopy: "Dies ist ein transparenter, regelbasierter Erklärer, kein Benchmark. Er zeigt, warum Durchsatz, Vokabular, Privatsphäre und Beschreibungstiefe zu unterschiedlichen Pfaden führen.",
+        controlTempo: "Eingabetempo", controlVocabulary: "Vokabularbreite", controlDepth: "Beschreibungstiefe", controlPrivacy: "Priorität für Geräteverarbeitung",
+        evidenceEyebrow: "04 · Evidenz-Vertrag", evidenceTitle: "Ein nützliches Inserat weiss, was es nicht weiss.",
+        evidenceCopy: "Die Verkaufs-Pipeline trennt direkte visuelle Evidenz, Schätzungen und Unbekanntes. Diese Unterscheidung ist für die Marktplatzqualität wichtiger als ein selbstbewusst klingender Absatz.",
+        evidenceTagVisible: "Sichtbar: graue Textiloberfläche", evidenceTagEstimate: "Schätzung: Rucksack, mittelgross", evidenceTagUnknown: "Unbekannt: Reissverschluss-Innenseite",
+        evidencePhotoAria: "Abstraktes Produktfoto mit Evidenz-Anmerkungen",
+        contractEyebrow: "Validiertes Inserats-Objekt · veranschaulichend",
+        confidenceEyebrow: "05 · Wissenschaftliche Vorsicht", confidenceTitle: "„Konfidenz“ ist keine einzelne universelle Zahl.",
+        confidenceCopy: "Werte aus unterschiedlichen Modellfamilien sind nicht direkt vergleichbar, und keiner entspricht automatisch der Wahrscheinlichkeit, dass eine Marktplatzaussage zutrifft.",
+        confidenceColSignal: "Signal", confidenceColMeans: "Was es bedeutet", confidenceColNot: "Was es nicht bedeutet",
+        sourcesEyebrow: "06 · Primärquellen", sourcesTitle: "Aussagen, die überprüfbar sind.",
+        sourcesCopy: "Modellbeschreibungen stammen aus Fachartikeln, offiziellen Model Cards und offizieller Dokumentation. Herstellerbenchmarks werden als herstellerseitig berichtet behandelt und nicht über unterschiedliche Hardware oder Datensätze hinweg verglichen.",
+        footerTag: "Vision-Architektur, erklärt.",
+        footerNoteHtml: "Die Architektur entspricht dem Repository-Stand vom 20. Juli 2026.<br>Die operative Leistung muss weiterhin auf Zielhardware und lokalen Bildern gemessen werden.",
+        dialogArtifact: "Konfiguriertes Artefakt", dialogLicense: "Lizenz / Bedingungen", dialogInput: "Eingabe", dialogOutput: "Ausgabe",
+        dialogStrength: "Warum es nützlich ist", dialogRisk: "Fehlergrenze", dialogScience: "Wissenschaftliche Grundlage", dialogDecision: "Architekturentscheidung",
+        dialogSourcesLabel: "Primärquellen & Repository-Belege", dialogSourceWord: "Quelle", dialogRepoSource: "Repository-Quelle",
+        dialogCloseAria: "Modelldetails schliessen", inspectModelCta: "Modell ansehen ↗",
+        stageWord: "Stufe", controlPointLabel: "Kontrollpunkt",
+        status: { runtime: "Laufzeit", optional: "Optional", research: "Forschung", nonmodel: "Kein Modell" },
+        claim: { visible: "● sichtbare Evidenz", estimate: "◐ Schätzung", unknown: "○ unbekannt / prüfen" },
+        atlasCount: n => `${n} Komponente${n === 1 ? "" : "n"} angezeigt`,
+        rangeLabels: {
+          tempo: v => v > 65 ? "Live-Stream" : v > 35 ? "Mehrere Bilder" : "Ein Foto",
+          vocabulary: v => v > 65 ? "Offene Welt" : v > 35 ? "Gemischt" : "Bekannte Klassen",
+          depth: v => v > 65 ? "Inserat-Qualität" : v > 35 ? "Merkmale" : "Nur Position",
+          privacy: v => v > 65 ? "Auf dem Gerät" : v > 35 ? "Ausgewogen" : "Dienst akzeptabel"
+        }
+      }
+    };
+
+    let lang = localStorage.getItem("luegts-lang") || ((navigator.language || "").toLowerCase().startsWith("de") ? "de" : "en");
+    if (!STRINGS[lang]) lang = "en";
+
+    const pipelineDataByLang = {
+      en: {
+      recovery: {
+        accent: "var(--recovery)", tempo: "high-rate / low-latency", question: "Which reusable objects are present—and where?",
+        stages: [
+          { title: "Camera capture", sub: "Frequent frames from the recovery scene", kind: "input", input: "Live video", output: "Raw frame", why: "The workload begins with motion and clutter, so latency and continuity matter more than prose.", control: "Permission stays explicit; the browser remains responsive even when inference is slower." },
+          { title: "Bound the workload", sub: "Downscale, JPEG encode, rate-limit", kind: "control", input: "Raw frame", output: "640–1024 px sample", why: "Sending every full-resolution frame would waste bandwidth and compute without improving the overlay proportionally.", control: "YOLO uses a 350 ms inference gate; requests do not pile up; model-specific size caps are applied." },
+          { title: "Select localization model", sub: "Fixed vocabulary, text prompt, or private browser", kind: "decision", input: "Task + deployment constraints", output: "Detector choice", why: "COCO-SSD is private and immediate; YOLO26 is a fast server path; Grounding DINO and LocateAnything accept requested labels.", control: "Model selection is explicit. Open vocabulary is not confused with full product understanding." },
+          { title: "Run inference", sub: "COCO-SSD · YOLO26 · Grounding DINO · LocateAnything", kind: "model", input: "Sample + optional text labels", output: "Candidate labels + boxes", why: "This stage answers geometry: what candidate is where. It deliberately does not author prices, provenance, or listing copy.", control: "Thresholds and candidate labels affect recall. Performance must be measured on actual recovery scenes." },
+          { title: "Normalize geometry", sub: "Validate, clamp, scale back to the camera", kind: "contract", input: "Backend-specific coordinates", output: "[x, y, width, height]", why: "Each backend speaks a different coordinate dialect. One canonical box contract makes overlays and saved crops reliable.", control: "Non-finite, empty, inverted, or off-frame geometry is rejected or clamped." },
+          { title: "Overlay & inspect", sub: "Draw live labels without blocking camera rendering", kind: "interface", input: "Canonical detections", output: "Operator-visible candidates", why: "A human can immediately assess misses, duplicates, and wrong labels while the physical scene is still available.", control: "A model score is shown as a model signal—not proof of identity." },
+          { title: "Save recovery crop", sub: "Persist selected evidence to the queue", kind: "handoff", input: "Chosen box + frame", output: "Crop + label + score", why: "Detection becomes an actionable article only after an operator saves the crop.", control: "Saved images are resized safely and metadata passes a validated API boundary." }
+        ]
+      },
+      sell: {
+        accent: "var(--sell)", tempo: "low-rate / high-detail", question: "What is this article, what is visible, and how should it be listed?",
+        stages: [
+          { title: "Upload one product photo", sub: "Deliberate static input", kind: "input", input: "JPEG, PNG, or WebP", output: "Validated upload", why: "A stable product view supports more deliberate recognition, OCR, condition inspection, and language generation than a transient stream frame.", control: "The web boundary limits payload size and rejects unsupported input." },
+          { title: "Preserve & normalize", sub: "Keep listing original; make 2048 px inference copy", kind: "preprocess", input: "Validated upload", output: "Stored image + RGB inference image", why: "The marketplace keeps the useful original while the model gets a bounded, correctly oriented image.", control: "No enlargement; maximum edge is configurable from 1024 to 4096 px." },
+          { title: "Check provider health", sub: "Ollama locally or OpenAI-compatible service", kind: "deployment", input: "Configured model endpoint", output: "Availability status", why: "The model and its host are separate concerns. The same listing contract can run locally or behind a larger hosted multimodal model.", control: "Required mode fails visibly when the provider or model is unavailable." },
+          { title: "Full-photo VLM", sub: "Qwen3-VL 8B by default", kind: "model", input: "Complete image + constrained prompt", output: "Structured product hypothesis", why: "The VLM combines visual recognition, OCR, attribute reasoning, German copy, and explicit uncertainty in one context-preserving pass.", control: "Brand, model, and hidden condition must not be asserted without visible support." },
+          { title: "Validate the contract", sub: "Parse JSON, enforce schema, retry once", kind: "contract", input: "Generated model response", output: "Typed listing analysis", why: "Fluent text is not a system interface. Numeric limits, required fields, evidence, and uncertainties turn output into inspectable data.", control: "Malformed output is retried once; required mode then fails closed rather than inventing a generic listing." },
+          { title: "Human review", sub: "Compare evidence with the actual image", kind: "decision", input: "Photo + structured draft", output: "Edited, approved draft", why: "A person resolves business context the image cannot: ownership, exact model, hidden defects, accessories, and commercial intent.", control: "The operator can correct title, category, condition, price, and copy before persistence." },
+          { title: "Persist listing", sub: "PostgreSQL stores the reviewed state", kind: "data", input: "Approved listing + image", output: "Durable listing record", why: "Review becomes traceable operational data that can be searched, revised, and handed to marketplace adapters.", control: "Database schemas—not model prose—define durable system state." },
+          { title: "Map to marketplace", sub: "Ricardo form or Tutti payload", kind: "integration", input: "Canonical listing", output: "Marketplace-specific fields", why: "The vision system stays independent from individual marketplace forms and category conventions.", control: "Ricardo automation fills fields but stops before final publication; Tutti export remains a payload workflow." },
+          { title: "Human publishes", sub: "Final external action remains intentional", kind: "gate", input: "Marketplace review screen", output: "Published article", why: "Publication has pricing, legal, and reputational consequences. It is deliberately outside autonomous model authority.", control: "No automatic final click." }
+        ]
+      },
+      research: {
+        accent: "var(--research)", tempo: "offline / experimental", question: "Which components deserve local evaluation before runtime adoption?",
+        stages: [
+          { title: "Curate candidate labels", sub: "Define the vocabulary being tested", kind: "experiment", input: "Recovery use case", output: "Text label set", why: "Zero-shot detection is only as open as the prompts and evaluation set used to query it.", control: "Keep labels versioned and include negatives and visually similar categories." },
+          { title: "OWL-ViT detection", sub: "Zero-shot text-conditioned boxes", kind: "model", input: "Image + candidate labels", output: "Boxed candidates", why: "OWL-ViT tests whether image–text pretraining can locate categories without task-specific detector training.", control: "Notebook output is an experiment, not the production recovery API." },
+          { title: "Crop each object", sub: "Isolate local visual context", kind: "preprocess", input: "Image + box", output: "Object crop", why: "Captioning the crop reduces irrelevant scene context and produces object-specific descriptions.", control: "A poor detector box propagates directly into the caption stage." },
+          { title: "BLIP caption", sub: "Describe the visible crop", kind: "model", input: "Object crop", output: "Short description", why: "Caption text can support search, review, and downstream knowledge lookup without pretending to be a verified product identity.", control: "Captioning can hallucinate; retain the crop and detector label as evidence." },
+          { title: "Weight enrichment", sub: "Wikidata first; optional text regressor", kind: "knowledge", input: "Label + caption", output: "Estimate + source + interval", why: "A single RGB image cannot measure mass. The notebook therefore distinguishes a database fact from a rough text-model estimate.", control: "The non-food predictor reports 479.9 g validation MAE and 113.6% MAPE on its model card—use only as a rough research baseline." },
+          { title: "Export evaluation", sub: "Annotated image + structured table", kind: "evidence", input: "Boxes, captions, estimates", output: "Reviewable experiment", why: "A visual and tabular artifact lets the team inspect failure propagation across detection, captioning, and enrichment.", control: "Runtime promotion requires a local labeled dataset, task metrics, latency measurement, and license review." }
+        ]
+      }
+      },
+      de: {
+      recovery: {
+        accent: "var(--recovery)", tempo: "hohe Rate / niedrige Latenz", question: "Welche wiederverwendbaren Gegenstände sind vorhanden – und wo?",
+        stages: [
+          { title: "Kamera-Erfassung", sub: "Häufige Bilder aus der Bergungsszene", kind: "Eingabe", input: "Live-Video", output: "Rohbild", why: "Die Aufgabe beginnt mit Bewegung und Unordnung, daher zählen Latenz und Kontinuität mehr als Prosa.", control: "Die Berechtigung bleibt explizit; der Browser bleibt reaktionsfähig, auch wenn die Inferenz langsamer ist." },
+          { title: "Arbeitslast begrenzen", sub: "Verkleinern, JPEG-Kodierung, Ratenbegrenzung", kind: "Kontrolle", input: "Rohbild", output: "640–1024 px Stichprobe", why: "Jedes Vollauflösungsbild zu senden würde Bandbreite und Rechenleistung verschwenden, ohne das Overlay proportional zu verbessern.", control: "YOLO verwendet eine 350-ms-Inferenzsperre; Anfragen stauen sich nicht; modellspezifische Grössenlimits werden angewendet." },
+          { title: "Lokalisierungsmodell wählen", sub: "Feste Klassen, Textprompt oder privater Browser", kind: "Entscheidung", input: "Aufgabe + Einsatzbeschränkungen", output: "Detektor-Wahl", why: "COCO-SSD ist privat und sofort verfügbar; YOLO26 ist ein schneller Server-Pfad; Grounding DINO und LocateAnything akzeptieren angeforderte Labels.", control: "Die Modellwahl ist explizit. Offenes Vokabular wird nicht mit vollständigem Produktverständnis verwechselt." },
+          { title: "Inferenz ausführen", sub: "COCO-SSD · YOLO26 · Grounding DINO · LocateAnything", kind: "Modell", input: "Stichprobe + optionale Textlabels", output: "Kandidaten-Labels + Boxen", why: "Diese Stufe beantwortet die Geometrie: welcher Kandidat ist wo. Sie verfasst bewusst keine Preise, Herkunftsangaben oder Inseratstexte.", control: "Schwellenwerte und Kandidaten-Labels beeinflussen die Trefferquote. Die Leistung muss an echten Bergungsszenen gemessen werden." },
+          { title: "Geometrie normalisieren", sub: "Validieren, begrenzen, auf die Kamera zurückskalieren", kind: "Vertrag", input: "Backend-spezifische Koordinaten", output: "[x, y, Breite, Höhe]", why: "Jedes Backend spricht einen anderen Koordinaten-Dialekt. Ein einheitlicher Box-Vertrag macht Overlays und gespeicherte Ausschnitte zuverlässig.", control: "Nicht-endliche, leere, invertierte oder bildausserhalb liegende Geometrie wird abgelehnt oder begrenzt." },
+          { title: "Overlay & Prüfung", sub: "Live-Labels zeichnen, ohne das Kamerabild zu blockieren", kind: "Schnittstelle", input: "Kanonische Erkennungen", output: "Für den Bediener sichtbare Kandidaten", why: "Ein Mensch kann Fehltreffer, Duplikate und falsche Labels sofort einschätzen, solange die physische Szene noch verfügbar ist.", control: "Ein Modell-Score wird als Modellsignal dargestellt – nicht als Identitätsnachweis." },
+          { title: "Bergungs-Ausschnitt speichern", sub: "Ausgewählte Evidenz in die Warteschlange übernehmen", kind: "Übergabe", input: "Gewählte Box + Bild", output: "Ausschnitt + Label + Score", why: "Eine Erkennung wird erst zu einem handlungsfähigen Artikel, nachdem ein Bediener den Ausschnitt gespeichert hat.", control: "Gespeicherte Bilder werden sicher skaliert, Metadaten durchlaufen eine validierte API-Grenze." }
+        ]
+      },
+      sell: {
+        accent: "var(--sell)", tempo: "niedrige Rate / hohes Detail", question: "Was ist dieser Artikel, was ist sichtbar, und wie sollte er inseriert werden?",
+        stages: [
+          { title: "Ein Produktfoto hochladen", sub: "Bewusste statische Eingabe", kind: "Eingabe", input: "JPEG, PNG oder WebP", output: "Validierter Upload", why: "Eine stabile Produktansicht unterstützt bewusstere Erkennung, OCR, Zustandsprüfung und Sprachgenerierung besser als ein flüchtiges Stream-Bild.", control: "Die Web-Grenze begrenzt die Nutzlastgrösse und weist nicht unterstützte Eingaben ab." },
+          { title: "Bewahren & normalisieren", sub: "Original für das Inserat behalten; 2048-px-Kopie für die Inferenz erstellen", kind: "Vorverarbeitung", input: "Validierter Upload", output: "Gespeichertes Bild + RGB-Inferenzbild", why: "Der Marktplatz behält das nützliche Original, während das Modell ein begrenztes, korrekt ausgerichtetes Bild erhält.", control: "Keine Vergrösserung; die maximale Kantenlänge ist von 1024 bis 4096 px konfigurierbar." },
+          { title: "Anbieter-Verfügbarkeit prüfen", sub: "Lokal via Ollama oder OpenAI-kompatibler Dienst", kind: "Bereitstellung", input: "Konfigurierter Modell-Endpunkt", output: "Verfügbarkeitsstatus", why: "Das Modell und sein Host sind getrennte Anliegen. Derselbe Inserats-Vertrag kann lokal oder hinter einem grösseren gehosteten multimodalen Modell laufen.", control: "Der Pflichtmodus schlägt sichtbar fehl, wenn Anbieter oder Modell nicht verfügbar sind." },
+          { title: "Vollbild-VLM", sub: "Standardmässig Qwen3-VL 8B", kind: "Modell", input: "Vollständiges Bild + eingeschränkter Prompt", output: "Strukturierte Produkthypothese", why: "Das VLM verbindet visuelle Erkennung, OCR, Merkmalsschlussfolgerung, deutschen Text und explizite Unsicherheit in einem kontexterhaltenden Durchgang.", control: "Marke, Modell und verborgener Zustand dürfen ohne sichtbaren Beleg nicht behauptet werden." },
+          { title: "Vertrag validieren", sub: "JSON parsen, Schema durchsetzen, einmal wiederholen", kind: "Vertrag", input: "Generierte Modellantwort", output: "Typisierte Inserats-Analyse", why: "Flüssiger Text ist keine Systemschnittstelle. Numerische Grenzen, Pflichtfelder, Evidenz und Unsicherheiten machen aus der Ausgabe prüfbare Daten.", control: "Fehlerhafte Ausgaben werden einmal wiederholt; der Pflichtmodus schlägt danach kontrolliert fehl, statt ein generisches Inserat zu erfinden." },
+          { title: "Menschliche Prüfung", sub: "Evidenz mit dem tatsächlichen Bild vergleichen", kind: "Entscheidung", input: "Foto + strukturierter Entwurf", output: "Bearbeiteter, freigegebener Entwurf", why: "Ein Mensch klärt geschäftlichen Kontext, den das Bild nicht liefern kann: Eigentum, genaues Modell, verborgene Mängel, Zubehör und kommerzielle Absicht.", control: "Der Bediener kann Titel, Kategorie, Zustand, Preis und Text vor dem Speichern korrigieren." },
+          { title: "Inserat speichern", sub: "PostgreSQL speichert den geprüften Zustand", kind: "Daten", input: "Freigegebenes Inserat + Bild", output: "Dauerhafter Inserats-Datensatz", why: "Die Prüfung wird zu nachvollziehbaren Betriebsdaten, die durchsucht, überarbeitet und an Marktplatz-Adapter übergeben werden können.", control: "Datenbankschemas – nicht Modelltext – definieren den dauerhaften Systemzustand." },
+          { title: "Auf Marktplatz abbilden", sub: "Ricardo-Formular oder Tutti-Payload", kind: "Integration", input: "Kanonisches Inserat", output: "Marktplatzspezifische Felder", why: "Das Vision-System bleibt unabhängig von einzelnen Marktplatzformularen und Kategoriekonventionen.", control: "Die Ricardo-Automatisierung füllt Felder aus, stoppt aber vor der endgültigen Veröffentlichung; der Tutti-Export bleibt ein Payload-Workflow." },
+          { title: "Mensch veröffentlicht", sub: "Die letzte externe Handlung bleibt bewusst", kind: "Schranke", input: "Marktplatz-Prüfbildschirm", output: "Veröffentlichter Artikel", why: "Die Veröffentlichung hat Preis-, rechtliche und Reputationsfolgen. Sie liegt bewusst ausserhalb der autonomen Modellbefugnis.", control: "Kein automatischer letzter Klick." }
+        ]
+      },
+      research: {
+        accent: "var(--research)", tempo: "offline / experimentell", question: "Welche Komponenten verdienen eine lokale Evaluation vor dem produktiven Einsatz?",
+        stages: [
+          { title: "Kandidaten-Labels kuratieren", sub: "Das zu testende Vokabular definieren", kind: "Experiment", input: "Bergungs-Anwendungsfall", output: "Text-Label-Menge", why: "Zero-Shot-Erkennung ist nur so offen wie die Prompts und die Evaluationsmenge, mit der sie abgefragt wird.", control: "Labels versioniert halten und Negativbeispiele sowie visuell ähnliche Kategorien einschliessen." },
+          { title: "OWL-ViT-Erkennung", sub: "Zero-Shot, textgesteuerte Boxen", kind: "Modell", input: "Bild + Kandidaten-Labels", output: "Kandidaten mit Boxen", why: "OWL-ViT testet, ob Bild-Text-Vortraining Kategorien lokalisieren kann, ohne aufgabenspezifisches Detektortraining.", control: "Die Notebook-Ausgabe ist ein Experiment, nicht die produktive Bergungs-API." },
+          { title: "Jedes Objekt zuschneiden", sub: "Lokalen visuellen Kontext isolieren", kind: "Vorverarbeitung", input: "Bild + Box", output: "Objekt-Ausschnitt", why: "Das Beschreiben des Ausschnitts reduziert irrelevanten Szenenkontext und erzeugt objektspezifische Beschreibungen.", control: "Eine schlechte Detektor-Box pflanzt sich direkt in die Beschreibungsstufe fort." },
+          { title: "BLIP-Beschreibung", sub: "Den sichtbaren Ausschnitt beschreiben", kind: "Modell", input: "Objekt-Ausschnitt", output: "Kurzbeschreibung", why: "Beschreibungstext kann Suche, Prüfung und nachgelagerte Wissensabfragen unterstützen, ohne eine verifizierte Produktidentität vorzutäuschen.", control: "Beschreibungen können halluzinieren; Ausschnitt und Detektor-Label als Evidenz aufbewahren." },
+          { title: "Gewichtsanreicherung", sub: "Zuerst Wikidata; optional Text-Regressor", kind: "Wissen", input: "Label + Beschreibung", output: "Schätzung + Quelle + Intervall", why: "Ein einzelnes RGB-Bild kann keine Masse messen. Das Notebook unterscheidet daher zwischen einer Datenbank-Tatsache und einer groben textmodell-basierten Schätzung.", control: "Der Nicht-Lebensmittel-Prädiktor weist laut Model Card einen Validierungs-MAE von 479.9 g und einen MAPE von 113.6 % auf – nur als grobe Forschungs-Baseline verwenden." },
+          { title: "Auswertung exportieren", sub: "Annotiertes Bild + strukturierte Tabelle", kind: "Evidenz", input: "Boxen, Beschreibungen, Schätzungen", output: "Überprüfbares Experiment", why: "Ein visuelles und tabellarisches Artefakt lässt das Team die Fehlerfortpflanzung über Erkennung, Beschreibung und Anreicherung hinweg prüfen.", control: "Die Übernahme in den produktiven Betrieb erfordert einen lokal gelabelten Datensatz, Aufgabenmetriken, Latenzmessung und eine Lizenzprüfung." }
+        ]
+      }
+      }
+    };
+
+    const modelsMeta = [
+      { name: "COCO-SSD", id: "@tensorflow-models/coco-ssd 2.2.3 · lite_mobilenet_v2", status: "runtime", accent: "var(--recovery)", license: "Apache-2.0 package", source: ["https://github.com/tensorflow/tfjs-models/tree/master/coco-ssd"] },
+      { name: "YOLO26 nano", id: "yolo26n.pt · Ultralytics", status: "runtime", accent: "var(--recovery)", license: "AGPL-3.0 or Ultralytics enterprise terms", source: ["https://docs.ultralytics.com/models/yolo26", "https://docs.ultralytics.com/guides/end2end-detection/"] },
+      { name: "Grounding DINO", id: "IDEA-Research/grounding-dino-base", status: "runtime", accent: "var(--recovery)", license: "Apache-2.0 repository/model family; verify deployed checkpoint", source: ["https://arxiv.org/abs/2303.05499", "https://github.com/IDEA-Research/GroundingDINO"] },
+      { name: "LocateAnything 3B", id: "nvidia/LocateAnything-3B", status: "optional", accent: "var(--recovery)", license: "NVIDIA license · non-commercial use limitation", source: ["https://huggingface.co/nvidia/LocateAnything-3B", "https://research.nvidia.com/labs/lpr/locate-anything/"] },
+      { name: "Qwen3-VL 8B", id: "qwen3-vl:8b · Ollama default", status: "runtime", accent: "var(--sell)", license: "Apache-2.0 upstream model; verify chosen quantization/package", source: ["https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct", "https://github.com/QwenLM/Qwen3-VL", "https://ollama.com/library/qwen3-vl"] },
+      { name: "YOLOE-26", id: "yoloe-26n-seg-pf.pt", status: "optional", accent: "var(--sell)", license: "AGPL-3.0 / enterprise terms via Ultralytics implementation", source: ["https://arxiv.org/abs/2503.07465", "https://github.com/THU-MIG/yoloe", "https://docs.ultralytics.com/models/yoloe/"] },
+      { name: "V-JEPA 2", id: "facebook/vjepa2-vitl-fpc64-256", status: "optional", accent: "var(--sell)", license: "Meta checkpoint terms; verify before deployment", source: ["https://ai.meta.com/research/vjepa/", "https://ai.meta.com/research/publications/v-jepa-2-self-supervised-video-models-enable-understanding-prediction-and-planning/"] },
+      { name: "OWL-ViT", id: "google/owlvit-base-patch32", status: "research", accent: "var(--research)", license: "Apache-2.0 implementation/checkpoint family; verify exact artifact", source: ["https://arxiv.org/abs/2205.06230", "https://huggingface.co/google/owlvit-base-patch32"] },
+      { name: "BLIP", id: "Salesforce/blip-image-captioning-base", status: "research", accent: "var(--research)", license: "BSD-3-Clause model repository", source: ["https://arxiv.org/abs/2201.12086", "https://huggingface.co/Salesforce/blip-image-captioning-base"] },
+      { name: "Weight predictor", id: "ZZandro/weight-predictor", status: "research", accent: "var(--research)", license: "Apache-2.0", source: ["https://huggingface.co/ZZandro/weight-predictor"] },
+      { name: "Wikidata lookup", id: "Knowledge source · not a vision model", status: "nonmodel", accent: "var(--research)", license: "CC0 structured data", source: ["https://www.wikidata.org/wiki/Wikidata:Data_access"] },
+      { name: "Heuristic fallback", id: "Color, aspect ratio, image quality, price bands", status: "nonmodel", accent: "var(--sell)", license: "Project code", source: ["../ai/app/recognition.py", "../ai/app/market.py"] }
+    ];
+
+    const modelsTextByLang = {
+      en: [
+        { lane: "Recovery", role: "Private, in-browser baseline for common objects.", caps: ["80 COCO classes", "bounding boxes", "browser"], science: "A TensorFlow.js object detector with a MobileNet V2 feature base. It recognizes a fixed benchmark vocabulary and performs model-specific post-processing in the browser.", input: "Video frame", output: "Class, score, pixel box", strength: "No frame needs to leave the device; low integration friction.", risk: "Cannot name categories outside the 80 COCO classes. CDN delivery still requires network access unless assets are bundled locally.", decision: "Use when privacy and immediate setup matter more than domain vocabulary." },
+        { lane: "Recovery", role: "Fast server-side detector for a sampled camera stream.", caps: ["fixed COCO", "real-time", "boxes"], science: "A one-stage detector in the YOLO family. The repository uses the nano checkpoint and normalizes its box geometry through FastAPI.", input: "640 px sampled frame", output: "Class, score, normalized box", strength: "A compact throughput-oriented path with a stable geometry contract.", risk: "Fixed classes miss resale-specific categories; vendor speed figures depend on hardware and export format. Ultralytics licensing needs commercial review.", decision: "Use as the default high-throughput server detector when COCO vocabulary is sufficient." },
+        { lane: "Recovery", role: "Text-prompted, zero-shot localization for requested categories.", caps: ["open vocabulary", "text prompt", "boxes"], science: "A transformer detector that fuses language and image features, enabling object detection from category names or referring expressions rather than a closed class head.", input: "640 px frame + up to 30 labels", output: "Label, score, pixel box", strength: "Operators can search for recovery-specific objects without retraining a fixed classifier.", risk: "Prompt wording, threshold, API latency, and scene domain affect results. Open vocabulary does not imply reliable product-level identity.", decision: "Use when the desired article vocabulary extends beyond COCO and a hosted request is acceptable." },
+        { lane: "Recovery", role: "Experimental open-world grounding through a self-hosted VLM server.", caps: ["parallel box decoding", "text prompt", "3B"], science: "A grounding-focused VLM that predicts structured box coordinates with Parallel Box Decoding instead of ordinary token-by-token coordinate generation.", input: "1024 px frame + labels", output: "Label + normalized box", strength: "Designed for generalist and dense grounding from natural-language queries.", risk: "The released model is research/non-commercial. It emits no per-box score in this adapter, so 0.99 is only a presence marker. GPU service required.", decision: "Keep experimental until licensing, calibration, and target-scene evaluation are resolved." },
+        { lane: "Sell", role: "Full-photo product understanding and German listing generation.", caps: ["vision + language", "OCR", "structured JSON"], science: "A multimodal generative model combining visual features with language generation. LUEGTS constrains it with a product schema, evidence rules, and uncertainty fields.", input: "Up to 2048 px full photo + prompt", output: "Product attributes, evidence, uncertainties, German listing", strength: "One context-preserving pass can connect object identity, visible condition, text in the image, and marketplace copy.", risk: "Generative models can hallucinate and self-reported confidence is not calibrated. Small text, hidden damage, exact model, weight, and price remain uncertain.", decision: "Default sell backbone, but only inside schema validation and human review." },
+        { lane: "Sell candidate", role: "Prompt-free open-vocabulary candidate boxes before the full-photo VLM.", caps: ["open vocabulary", "prompt-free", "segmentation family"], science: "YOLOE adds text, visual, and prompt-free mechanisms to real-time detection. The configured prompt-free checkpoint supplies candidate objects, not final listing truth.", input: "Static image", output: "Candidate label, score, box", strength: "Broader vocabulary than a fixed COCO head while retaining a detector-shaped output.", risk: "Optional candidate labels can anchor the VLM incorrectly. The runtime falls back to YOLO26 if unavailable.", decision: "Evaluate only if candidate localization measurably improves the full-photo VLM on cluttered sell images." },
+        { lane: "Sell candidate", role: "Prototype similarity experiment for whole images or detector crops.", caps: ["video representation", "few-shot prototypes", "embeddings"], science: "A self-supervised video representation model trained to predict latent representations. This repository adapts a video checkpoint to stills by duplicating one frame and compares embeddings with local prototypes.", input: "Two-frame duplicate + prototype images", output: "Cosine-ranked prototype labels", strength: "Can test local few-shot categories without training a new classification head.", risk: "This is an adaptation, not the model’s primary video-world-model use. Similarity-to-confidence mapping is heuristic and prototype quality dominates results.", decision: "Not required by either default pipeline. Retain only for measured prototype experiments." },
+        { lane: "Notebook", role: "Zero-shot object boxes for the recovery research notebook.", caps: ["zero-shot", "text conditioned", "boxes"], science: "OWL-ViT transfers an image–text model to open-vocabulary detection and supports text-conditioned zero-shot as well as image-conditioned one-shot detection.", input: "Image + candidate labels", output: "Label, score, box", strength: "A clean research baseline for evaluating prompted categories before runtime integration.", risk: "Candidate-set design changes the task; notebook success does not establish stream latency or production accuracy.", decision: "Use for offline comparison and labeled evaluation, not as an implied runtime component." },
+        { lane: "Notebook", role: "Short natural-language descriptions of detected object crops.", caps: ["captioning", "vision-language", "crop context"], science: "A vision-language pretraining approach for both understanding and generation. Its caption bootstrapping and filtering strategy was designed to improve learning from noisy web pairs.", input: "Detected crop", output: "Short caption", strength: "Adds searchable language to a box for inspection and enrichment experiments.", risk: "A plausible caption can still be wrong. Cropping errors remove context, and captions are not verified product specifications.", decision: "Keep paired with the crop and detector evidence in research output." },
+        { lane: "Notebook", role: "Rough text-based mass estimate when Wikidata has no fact.", caps: ["TF-IDF", "ridge regression", "text only"], science: "Separate Ridge regressors use 1–3 gram TF-IDF features over descriptions with a log-transformed weight target. It is not a visual model.", input: "[NON_FOOD] label + caption", output: "Estimated grams", strength: "Simple, inspectable baseline with a published validation table.", risk: "The model card reports 479.9 g MAE and 113.6% MAPE for non-food validation. That error is too large for exact shipping or product claims.", decision: "Research-only fallback with a wide interval and explicit source; build a locally measured dataset for operational use." },
+        { lane: "Notebook", role: "Retrieve a known mass fact for a specifically matched entity.", caps: ["knowledge graph", "provenance", "mass property"], science: "A structured database query can return an asserted fact and entity identifier. Its certainty is about the record, not whether the photographed object was matched correctly.", input: "Candidate entity", output: "Mass fact + QID + source", strength: "Preserves provenance and avoids inventing a visual measurement.", risk: "Generic categories rarely have one meaningful mass; entity resolution can be wrong or the record stale.", decision: "Prefer over a learned estimate only when the entity match is specific and reviewable." },
+        { lane: "Sell fallback", role: "Deterministic emergency draft when required VLM mode is explicitly disabled.", caps: ["rules", "transparent", "low confidence"], science: "Simple thresholds map image statistics to broad categories and combine category price bands with conservative confidence. No learned visual semantics are involved.", input: "Image statistics", output: "Generic category + draft", strength: "Predictable and debuggable; cannot masquerade as a sophisticated recognition result.", risk: "Extremely coarse and inappropriate for final publication without review. Default fail-closed mode bypasses it on VLM failure.", decision: "Use only as an explicitly enabled operational fallback, never as evidence of product identity." }
+      ],
+      de: [
+        { lane: "Bergung", role: "Private, browserinterne Basislösung für gängige Objekte.", caps: ["80 COCO-Klassen", "Bounding-Boxen", "Browser"], science: "Ein TensorFlow.js-Objektdetektor mit einer MobileNet-V2-Merkmalsbasis. Er erkennt ein festes Benchmark-Vokabular und führt modellspezifische Nachverarbeitung im Browser durch.", input: "Video-Bild", output: "Klasse, Score, Pixel-Box", strength: "Kein Bild muss das Gerät verlassen; geringer Integrationsaufwand.", risk: "Kann keine Kategorien ausserhalb der 80 COCO-Klassen benennen. Die CDN-Auslieferung benötigt weiterhin Netzwerkzugriff, sofern die Assets nicht lokal gebündelt werden.", decision: "Einsetzen, wenn Privatsphäre und sofortige Einrichtung wichtiger sind als Domänenvokabular." },
+        { lane: "Bergung", role: "Schneller serverseitiger Detektor für einen abgetasteten Kamerastream.", caps: ["feste COCO-Klassen", "Echtzeit", "Boxen"], science: "Ein einstufiger Detektor aus der YOLO-Familie. Das Repository verwendet den Nano-Checkpoint und normalisiert dessen Box-Geometrie über FastAPI.", input: "640 px Stichprobenbild", output: "Klasse, Score, normalisierte Box", strength: "Ein kompakter, durchsatzorientierter Pfad mit stabilem Geometrie-Vertrag.", risk: "Feste Klassen erfassen keine wiederverkaufsspezifischen Kategorien; die Herstellerangaben zur Geschwindigkeit hängen von Hardware und Exportformat ab. Die Ultralytics-Lizenzierung erfordert eine kommerzielle Prüfung.", decision: "Als Standard-Server-Detektor mit hohem Durchsatz verwenden, wenn das COCO-Vokabular ausreicht." },
+        { lane: "Bergung", role: "Textgesteuerte Zero-Shot-Lokalisierung für angeforderte Kategorien.", caps: ["offenes Vokabular", "Textprompt", "Boxen"], science: "Ein Transformer-Detektor, der Sprach- und Bildmerkmale verschmilzt und so Objekterkennung anhand von Kategorienamen oder referenzierenden Ausdrücken statt eines geschlossenen Klassifikationskopfs ermöglicht.", input: "640 px Bild + bis zu 30 Labels", output: "Label, Score, Pixel-Box", strength: "Bediener können nach bergungsspezifischen Objekten suchen, ohne einen festen Klassifikator neu zu trainieren.", risk: "Prompt-Formulierung, Schwellenwert, API-Latenz und Szenendomäne beeinflussen die Ergebnisse. Offenes Vokabular bedeutet keine zuverlässige Identität auf Produktebene.", decision: "Einsetzen, wenn das gewünschte Artikelvokabular über COCO hinausgeht und eine gehostete Anfrage akzeptabel ist." },
+        { lane: "Bergung", role: "Experimentelle Open-World-Verortung über einen selbst gehosteten VLM-Server.", caps: ["paralleles Box-Decoding", "Textprompt", "3B"], science: "Ein auf Verortung fokussiertes VLM, das strukturierte Box-Koordinaten mit Parallel Box Decoding vorhersagt statt gewöhnlicher Token-für-Token-Koordinatengenerierung.", input: "1024 px Bild + Labels", output: "Label + normalisierte Box", strength: "Entwickelt für generalistische und dichte Verortung anhand natürlichsprachlicher Anfragen.", risk: "Das veröffentlichte Modell ist für Forschung/nicht-kommerzielle Nutzung bestimmt. Es liefert in diesem Adapter keinen Score pro Box, daher ist 0.99 nur eine Präsenzmarkierung. Ein GPU-Dienst ist erforderlich.", decision: "Experimentell belassen, bis Lizenzierung, Kalibrierung und Evaluation an Zielszenen geklärt sind." },
+        { lane: "Verkauf", role: "Vollbild-Produktverständnis und Generierung deutscher Inseratstexte.", caps: ["Bild + Sprache", "OCR", "strukturiertes JSON"], science: "Ein multimodales generatives Modell, das visuelle Merkmale mit Sprachgenerierung kombiniert. LUEGTS schränkt es mit einem Produktschema, Evidenzregeln und Unsicherheitsfeldern ein.", input: "Bis zu 2048 px Vollbild + Prompt", output: "Produktmerkmale, Evidenz, Unsicherheiten, deutsches Inserat", strength: "Ein einzelner, kontexterhaltender Durchgang kann Objektidentität, sichtbaren Zustand, Bildtext und Marktplatztext verbinden.", risk: "Generative Modelle können halluzinieren, und selbstberichtete Konfidenz ist nicht kalibriert. Kleiner Text, verborgene Schäden, genaues Modell, Gewicht und Preis bleiben unsicher.", decision: "Standard-Backbone für den Verkauf, aber nur innerhalb von Schemavalidierung und menschlicher Prüfung." },
+        { lane: "Verkaufs-Kandidat", role: "Promptfreie Kandidaten-Boxen mit offenem Vokabular vor dem Vollbild-VLM.", caps: ["offenes Vokabular", "promptfrei", "Segmentierungsfamilie"], science: "YOLOE ergänzt Echtzeiterkennung um text-, bild- und promptfreie Mechanismen. Der konfigurierte promptfreie Checkpoint liefert Kandidatenobjekte, keine endgültige Inserats-Wahrheit.", input: "Statisches Bild", output: "Kandidaten-Label, Score, Box", strength: "Breiteres Vokabular als ein fester COCO-Kopf bei gleichzeitig detektorförmiger Ausgabe.", risk: "Optionale Kandidaten-Labels können das VLM falsch verankern. Zur Laufzeit erfolgt bei Nichtverfügbarkeit ein Fallback auf YOLO26.", decision: "Nur evaluieren, wenn die Kandidaten-Lokalisierung das Vollbild-VLM bei unübersichtlichen Verkaufsbildern messbar verbessert." },
+        { lane: "Verkaufs-Kandidat", role: "Prototyp-Ähnlichkeitsexperiment für ganze Bilder oder Detektor-Ausschnitte.", caps: ["Video-Repräsentation", "Few-Shot-Prototypen", "Embeddings"], science: "Ein selbstüberwachtes Video-Repräsentationsmodell, trainiert zur Vorhersage latenter Repräsentationen. Dieses Repository passt einen Video-Checkpoint an Standbilder an, indem ein Bild dupliziert wird, und vergleicht Embeddings mit lokalen Prototypen.", input: "Zwei-Bilder-Duplikat + Prototyp-Bilder", output: "Kosinus-gerankte Prototyp-Labels", strength: "Kann lokale Few-Shot-Kategorien testen, ohne einen neuen Klassifikationskopf zu trainieren.", risk: "Dies ist eine Anpassung, nicht die primäre Verwendung als Video-Weltmodell. Die Abbildung von Ähnlichkeit auf Konfidenz ist heuristisch, und die Prototypqualität dominiert die Ergebnisse.", decision: "Von keiner der Standard-Pipelines benötigt. Nur für gemessene Prototyp-Experimente beibehalten." },
+        { lane: "Notebook", role: "Zero-Shot-Objektboxen für das Bergungs-Forschungsnotebook.", caps: ["Zero-Shot", "textgesteuert", "Boxen"], science: "OWL-ViT überträgt ein Bild-Text-Modell auf Open-Vocabulary-Erkennung und unterstützt sowohl textgesteuerte Zero-Shot- als auch bildgesteuerte One-Shot-Erkennung.", input: "Bild + Kandidaten-Labels", output: "Label, Score, Box", strength: "Eine saubere Forschungs-Baseline zur Bewertung angeforderter Kategorien vor der produktiven Integration.", risk: "Die Gestaltung der Kandidatenmenge verändert die Aufgabe; Erfolg im Notebook belegt weder Stream-Latenz noch Produktionsgenauigkeit.", decision: "Für Offline-Vergleiche und gelabelte Evaluation verwenden, nicht als implizite Laufzeitkomponente." },
+        { lane: "Notebook", role: "Kurze natürlichsprachliche Beschreibungen erkannter Objekt-Ausschnitte.", caps: ["Beschreibung", "Bild-Sprache", "Ausschnitt-Kontext"], science: "Ein Bild-Sprache-Vortrainingsansatz für Verständnis und Generierung. Seine Bootstrapping- und Filterstrategie für Beschreibungen wurde entwickelt, um das Lernen aus verrauschten Web-Paaren zu verbessern.", input: "Erkannter Ausschnitt", output: "Kurzbeschreibung", strength: "Fügt einer Box durchsuchbare Sprache für Prüf- und Anreicherungsexperimente hinzu.", risk: "Eine plausible Beschreibung kann dennoch falsch sein. Zuschnittfehler entfernen Kontext, und Beschreibungen sind keine verifizierten Produktspezifikationen.", decision: "In der Forschungsausgabe stets zusammen mit Ausschnitt und Detektor-Evidenz belassen." },
+        { lane: "Notebook", role: "Grobe textbasierte Massenschätzung, wenn Wikidata keine Tatsache liefert.", caps: ["TF-IDF", "Ridge-Regression", "nur Text"], science: "Separate Ridge-Regressoren verwenden 1–3-Gramm-TF-IDF-Merkmale über Beschreibungen mit einem log-transformierten Gewichtsziel. Es handelt sich nicht um ein visuelles Modell.", input: "[NON_FOOD]-Label + Beschreibung", output: "Geschätzte Gramm", strength: "Einfache, nachvollziehbare Baseline mit veröffentlichter Validierungstabelle.", risk: "Die Model Card weist für die Nicht-Lebensmittel-Validierung einen MAE von 479.9 g und einen MAPE von 113.6 % aus. Dieser Fehler ist für exakte Versand- oder Produktangaben zu gross.", decision: "Nur für die Forschung gedachter Fallback mit weitem Intervall und expliziter Quellenangabe; für den operativen Einsatz einen lokal gemessenen Datensatz aufbauen." },
+        { lane: "Notebook", role: "Eine bekannte Massen-Tatsache für eine gezielt zugeordnete Entität abrufen.", caps: ["Wissensgraph", "Herkunftsnachweis", "Masse-Eigenschaft"], science: "Eine strukturierte Datenbankabfrage kann eine belegte Tatsache und einen Entitäts-Identifikator liefern. Ihre Sicherheit betrifft den Datensatz, nicht ob das fotografierte Objekt korrekt zugeordnet wurde.", input: "Kandidaten-Entität", output: "Massen-Tatsache + QID + Quelle", strength: "Bewahrt die Herkunft und vermeidet die Erfindung einer visuellen Messung.", risk: "Generische Kategorien haben selten eine einzelne aussagekräftige Masse; die Entitätszuordnung kann falsch oder der Datensatz veraltet sein.", decision: "Nur dann einer gelernten Schätzung vorziehen, wenn die Entitätszuordnung spezifisch und überprüfbar ist." },
+        { lane: "Verkaufs-Fallback", role: "Deterministischer Notfall-Entwurf, wenn der Pflicht-VLM-Modus explizit deaktiviert ist.", caps: ["Regeln", "transparent", "niedrige Konfidenz"], science: "Einfache Schwellenwerte bilden Bildstatistiken auf grobe Kategorien ab und kombinieren Kategorie-Preisbänder mit konservativer Konfidenz. Es ist keine gelernte visuelle Semantik beteiligt.", input: "Bildstatistiken", output: "Generische Kategorie + Entwurf", strength: "Vorhersehbar und nachvollziehbar; kann sich nicht als ausgefeiltes Erkennungsergebnis ausgeben.", risk: "Extrem grob und ohne Prüfung ungeeignet für die endgültige Veröffentlichung. Der standardmässige Fail-Closed-Modus umgeht es bei VLM-Ausfall.", decision: "Nur als explizit aktivierten betrieblichen Fallback verwenden, niemals als Beleg für die Produktidentität." }
+      ]
+    };
+
+    function models(langKey) {
+      return modelsMeta.map((meta, i) => ({ ...meta, ...modelsTextByLang[langKey][i] }));
+    }
+
+    const primarySourcesByLang = {
+      en: [
+        ["COCO-SSD official repository", "TensorFlow.js model behavior and 80-class vocabulary", "https://github.com/tensorflow/tfjs-models/tree/master/coco-ssd"],
+        ["YOLO26 official documentation", "Architecture, deployment modes, vendor-reported benchmarks and licensing", "https://docs.ultralytics.com/models/yolo26"],
+        ["Grounding DINO paper", "Open-set detection with language-guided concepts", "https://arxiv.org/abs/2303.05499"],
+        ["LocateAnything model card", "Parallel Box Decoding, training scope, usage and license", "https://huggingface.co/nvidia/LocateAnything-3B"],
+        ["Qwen3-VL model card", "Model architecture, visual capabilities, OCR and Apache-2.0 license", "https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct"],
+        ["YOLOE paper", "Real-time open-prompt and prompt-free detection", "https://arxiv.org/abs/2503.07465"],
+        ["V-JEPA 2 publication", "Self-supervised video representations for understanding and prediction", "https://ai.meta.com/research/publications/v-jepa-2-self-supervised-video-models-enable-understanding-prediction-and-planning/"],
+        ["OWL-ViT paper", "Zero-shot text-conditioned object detection", "https://arxiv.org/abs/2205.06230"],
+        ["BLIP paper", "Vision-language understanding and caption generation", "https://arxiv.org/abs/2201.12086"],
+        ["Weight predictor model card", "Architecture, dataset notes, validation errors and license", "https://huggingface.co/ZZandro/weight-predictor"]
+      ],
+      de: [
+        ["COCO-SSD official repository", "Verhalten des TensorFlow.js-Modells und 80-Klassen-Vokabular", "https://github.com/tensorflow/tfjs-models/tree/master/coco-ssd"],
+        ["YOLO26 official documentation", "Architektur, Einsatzmodi, herstellerseitig berichtete Benchmarks und Lizenzierung", "https://docs.ultralytics.com/models/yolo26"],
+        ["Grounding DINO paper", "Open-Set-Erkennung mit sprachgeleiteten Konzepten", "https://arxiv.org/abs/2303.05499"],
+        ["LocateAnything model card", "Parallel Box Decoding, Trainingsumfang, Nutzung und Lizenz", "https://huggingface.co/nvidia/LocateAnything-3B"],
+        ["Qwen3-VL model card", "Modellarchitektur, visuelle Fähigkeiten, OCR und Apache-2.0-Lizenz", "https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct"],
+        ["YOLOE paper", "Echtzeit-Erkennung mit offenem Prompt und promptfrei", "https://arxiv.org/abs/2503.07465"],
+        ["V-JEPA 2 publication", "Selbstüberwachte Video-Repräsentationen für Verständnis und Vorhersage", "https://ai.meta.com/research/publications/v-jepa-2-self-supervised-video-models-enable-understanding-prediction-and-planning/"],
+        ["OWL-ViT paper", "Textgesteuerte Zero-Shot-Objekterkennung", "https://arxiv.org/abs/2205.06230"],
+        ["BLIP paper", "Bild-Sprache-Verständnis und Beschreibungsgenerierung", "https://arxiv.org/abs/2201.12086"],
+        ["Weight predictor model card", "Architektur, Datensatzhinweise, Validierungsfehler und Lizenz", "https://huggingface.co/ZZandro/weight-predictor"]
+      ]
+    };
+
+    const contractRowsByLang = {
+      en: [
+        ["className", "Rucksack / Tagesrucksack", "estimate", "Model interpretation; verify category"],
+        ["color", "Grau mit schwarzen Elementen", "visible", "Directly supported by pixels"],
+        ["condition", "Gebraucht, sichtbare leichte Spuren", "visible", "Only visible surfaces are described"],
+        ["brand", "null", "unknown", "No readable mark; do not invent one"],
+        ["weight", "estimateKg: null · confidence: low", "unknown", "A photograph does not measure mass"],
+        ["evidence", "Textile surface; shoulder straps; zipper form", "visible", "Reviewer can compare each cue"],
+        ["uncertainties", "Interior, exact size, functionality, model", "unknown", "Promoted to explicit review tasks"],
+        ["priceChf", "28 · estimate", "estimate", "Business proposal, not a visual fact"]
+      ],
+      de: [
+        ["className", "Rucksack / Tagesrucksack", "estimate", "Modellinterpretation; Kategorie überprüfen"],
+        ["color", "Grau mit schwarzen Elementen", "visible", "Direkt durch Pixel belegt"],
+        ["condition", "Gebraucht, sichtbare leichte Spuren", "visible", "Es werden nur sichtbare Oberflächen beschrieben"],
+        ["brand", "null", "unknown", "Kein lesbares Zeichen; keines erfinden"],
+        ["weight", "estimateKg: null · confidence: low", "unknown", "Ein Foto misst keine Masse"],
+        ["evidence", "Textiloberfläche; Trageriemen; Reissverschlussform", "visible", "Prüfer kann jeden Hinweis abgleichen"],
+        ["uncertainties", "Innenraum, genaue Grösse, Funktionalität, Modell", "unknown", "Werden zu expliziten Prüfaufgaben"],
+        ["priceChf", "28 · Schätzung", "estimate", "Geschäftsvorschlag, keine visuelle Tatsache"]
+      ]
+    };
+
+    const confidenceRowsByLang = {
+      en: [
+        ["Detector score", "Ranking signal for a proposed label and box.", "Useful for thresholding within that model and deployment.", "Not guaranteed calibration; not comparable across YOLO, COCO-SSD, and Grounding DINO."],
+        ["VLM confidence", "Model-reported certainty inside a structured response.", "A review cue when paired with evidence and uncertainty fields.", "Not a measured correctness probability unless separately calibrated on local data."],
+        ["LocateAnything marker", "The current adapter assigns 0.99 when a returned box has no score.", "Means “the backend emitted this box.”", "It is not per-box confidence and must not be presented as 99% certainty."],
+        ["Business confidence", "Evidence quality plus operational risk and human judgment.", "Drives review, repricing, another photo, or publication.", "Cannot be inferred from one model score alone."]
+      ],
+      de: [
+        ["Detektor-Score", "Rangordnungssignal für ein vorgeschlagenes Label und eine Box.", "Nützlich zur Schwellenwertbildung innerhalb dieses Modells und Einsatzes.", "Keine garantierte Kalibrierung; nicht vergleichbar zwischen YOLO, COCO-SSD und Grounding DINO."],
+        ["VLM-Konfidenz", "Vom Modell angegebene Sicherheit innerhalb einer strukturierten Antwort.", "Ein Prüfhinweis in Verbindung mit Evidenz- und Unsicherheitsfeldern.", "Keine gemessene Korrektheitswahrscheinlichkeit, sofern nicht separat an lokalen Daten kalibriert."],
+        ["LocateAnything-Marker", "Der aktuelle Adapter vergibt 0.99, wenn eine zurückgegebene Box keinen Score hat.", "Bedeutet „das Backend hat diese Box ausgegeben“.", "Es ist keine Konfidenz pro Box und darf nicht als 99%ige Sicherheit dargestellt werden."],
+        ["Geschäftliche Konfidenz", "Evidenzqualität zusammen mit operativem Risiko und menschlichem Urteil.", "Bestimmt Prüfung, Neupreisung, ein weiteres Foto oder Veröffentlichung.", "Kann nicht allein aus einem Modell-Score abgeleitet werden."]
+      ]
+    };
+
+    let activePipeline = "recovery";
+    let activeStage = 0;
+
+    function renderPipeline() {
+      const T = STRINGS[lang];
+      const data = pipelineDataByLang[lang][activePipeline];
+      document.documentElement.style.setProperty("--accent", data.accent);
+      document.getElementById("pipeline-question").textContent = data.question;
+      document.getElementById("pipeline-tempo").textContent = data.tempo;
+      const list = document.getElementById("stage-list");
+      list.replaceChildren(...data.stages.map((stage, index) => {
+        const button = document.createElement("button");
+        button.className = "stage";
+        button.type = "button";
+        button.setAttribute("aria-current", index === activeStage ? "step" : "false");
+        button.innerHTML = `<span class="stage-index">${String(index + 1).padStart(2, "0")}</span><span><span class="stage-title"></span><span class="stage-sub"></span></span><span class="stage-kind"></span>`;
+        button.querySelector(".stage-title").textContent = stage.title;
+        button.querySelector(".stage-sub").textContent = stage.sub;
+        button.querySelector(".stage-kind").textContent = stage.kind;
+        button.addEventListener("click", () => { activeStage = index; renderPipeline(); });
+        return button;
+      }));
+      const stage = data.stages[activeStage];
+      const inspector = document.getElementById("stage-inspector");
+      inspector.innerHTML = `<div class="inspector-number">${T.stageWord} ${String(activeStage + 1).padStart(2, "0")} · ${stage.kind}</div><h3></h3><p class="inspector-copy"></p><div class="io"><div><span>${T.dialogInput}</span><strong class="input"></strong></div><div><span>${T.dialogOutput}</span><strong class="output"></strong></div></div><div class="decision"><strong>${T.controlPointLabel}</strong><br><span></span></div>`;
+      inspector.querySelector("h3").textContent = stage.title;
+      inspector.querySelector(".inspector-copy").textContent = stage.why;
+      inspector.querySelector(".input").textContent = stage.input;
+      inspector.querySelector(".output").textContent = stage.output;
+      inspector.querySelector(".decision span").textContent = stage.control;
+    }
+
+    document.querySelectorAll(".pipeline-tab").forEach(tab => tab.addEventListener("click", () => {
+      activePipeline = tab.dataset.pipeline;
+      activeStage = 0;
+      document.querySelectorAll(".pipeline-tab").forEach(candidate => candidate.setAttribute("aria-selected", String(candidate === tab)));
+      renderPipeline();
+    }));
+
+    const grid = document.getElementById("model-grid");
+    const dialog = document.getElementById("model-dialog");
+    function openModel(model) {
+      const T = STRINGS[lang];
+      document.getElementById("dialog-status").textContent = `${T.status[model.status]} · ${model.lane}`;
+      document.getElementById("dialog-title").textContent = model.name;
+      const body = document.getElementById("dialog-body");
+      body.innerHTML = `<p class="modal-summary"></p><div class="model-facts"><div class="model-fact"><span>${T.dialogArtifact}</span><strong class="artifact"></strong></div><div class="model-fact"><span>${T.dialogLicense}</span><strong class="license"></strong></div><div class="model-fact"><span>${T.dialogInput}</span><strong class="input"></strong></div><div class="model-fact"><span>${T.dialogOutput}</span><strong class="output"></strong></div></div><div class="model-notes"><div class="note"><h4>${T.dialogStrength}</h4><p class="strength"></p></div><div class="note risk"><h4>${T.dialogRisk}</h4><p class="risk-copy"></p></div><div class="note"><h4>${T.dialogScience}</h4><p class="science"></p></div><div class="note"><h4>${T.dialogDecision}</h4><p class="decision-copy"></p></div></div><div class="sources"><div class="eyebrow">${T.dialogSourcesLabel}</div><div class="dialog-links"></div></div>`;
+      body.querySelector(".modal-summary").textContent = model.role;
+      body.querySelector(".artifact").textContent = model.id;
+      body.querySelector(".license").textContent = model.license;
+      body.querySelector(".input").textContent = model.input;
+      body.querySelector(".output").textContent = model.output;
+      body.querySelector(".strength").textContent = model.strength;
+      body.querySelector(".risk-copy").textContent = model.risk;
+      body.querySelector(".science").textContent = model.science;
+      body.querySelector(".decision-copy").textContent = model.decision;
+      const links = body.querySelector(".dialog-links");
+      model.source.forEach((url, i) => {
+        const a = document.createElement("a"); a.href = url; a.target = url.startsWith("http") ? "_blank" : "_self"; a.rel = "noreferrer"; a.textContent = `${i ? " · " : ""}${url.startsWith("http") ? `${T.dialogSourceWord} ${i + 1}` : T.dialogRepoSource}`; links.appendChild(a);
+      });
+      dialog.showModal();
+    }
+
+    let activeFilter = "all";
+    function renderModels(filter = activeFilter) {
+      activeFilter = filter;
+      const T = STRINGS[lang];
+      grid.replaceChildren(...models(lang).map(model => {
+        const card = document.createElement("article");
+        card.className = "model-card"; card.tabIndex = 0; card.dataset.status = model.status; card.style.setProperty("--card-accent", model.accent);
+        card.hidden = filter !== "all" && model.status !== filter;
+        card.innerHTML = `<div class="status"><span><i class="status-dot"></i><span class="status-text"></span></span><span class="lane"></span></div><h3></h3><div class="model-id"></div><p class="model-role"></p><div class="capabilities"></div><div class="card-cta"></div>`;
+        card.querySelector(".status-text").textContent = T.status[model.status];
+        card.querySelector(".lane").textContent = model.lane;
+        card.querySelector("h3").textContent = model.name;
+        card.querySelector(".model-id").textContent = model.id;
+        card.querySelector(".model-role").textContent = model.role;
+        card.querySelector(".card-cta").textContent = T.inspectModelCta;
+        const caps = card.querySelector(".capabilities");
+        model.caps.forEach(text => { const span = document.createElement("span"); span.className = "capability"; span.textContent = text; caps.appendChild(span); });
+        card.addEventListener("click", () => openModel(model));
+        card.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openModel(model); } });
+        return card;
+      }));
+      const count = [...grid.children].filter(card => !card.hidden).length;
+      document.getElementById("atlas-count").textContent = T.atlasCount(count);
+    }
+
+    document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => {
+      document.querySelectorAll(".filter").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      renderModels(button.dataset.filter);
+    }));
+    document.getElementById("dialog-close").addEventListener("click", () => dialog.close());
+
+    const controls = ["tempo", "vocabulary", "depth", "privacy"];
+    function renderScenario() {
+      const T = STRINGS[lang];
+      const values = Object.fromEntries(controls.map(id => [id, Number(document.getElementById(id).value)]));
+      controls.forEach(id => document.getElementById(`${id}-out`).textContent = T.rangeLabels[id](values[id]));
+      let route;
+      if (values.depth > 55 || values.tempo < 35) {
+        route = lang === "de"
+          ? { lane: "VERKAUFS-PIPELINE", title: "Das Foto bewahren. Das VLM schlussfolgern lassen.", copy: "Die geforderte Beschreibungstiefe überwiegt den Stream-Durchsatz. Das vollständige Bild verwenden, einen strukturierten Evidenz-Vertrag validieren und vor der Marktplatz-Aktion eine menschliche Prüfung verlangen.", chain: ["Vollbild", "Qwen3-VL / Anbieter-VLM", "Schema", "menschliche Prüfung", "Marktplatz"] }
+          : { lane: "SELL PIPELINE", title: "Preserve the photo. Let the VLM reason.", copy: "The requested descriptive depth outweighs stream throughput. Use the complete image, validate a structured evidence contract, then require human review before marketplace action.", chain: ["full photo", "Qwen3-VL / provider VLM", "schema", "human review", "marketplace"] };
+      } else if (values.privacy > 70 && values.vocabulary < 55) {
+        route = lang === "de"
+          ? { lane: "BERGUNG · PRIVAT", title: "Bilder im Browser behalten.", copy: "Die Klassen sind ausreichend konventionell, und die geräteseitige Verarbeitung hat Priorität. COCO-SSD bietet den einfachsten privaten Geometrie-Pfad.", chain: ["Kamera", "COCO-SSD", "Boxen begrenzen", "Bediener", "Warteschlange"] }
+          : { lane: "RECOVERY · PRIVATE", title: "Keep frames in the browser.", copy: "The classes are sufficiently conventional and on-device processing is the priority. COCO-SSD offers the simplest private geometry path.", chain: ["camera", "COCO-SSD", "clamp boxes", "operator", "queue"] };
+      } else if (values.vocabulary > 58) {
+        route = lang === "de"
+          ? { lane: "BERGUNG · OFFENES VOKABULAR", title: "Nach den benötigten Objekten fragen.", copy: "Der Stream benötigt weiterhin Boxen, aber ein fester COCO-Kopf ist zu eng gefasst. Grounding DINO promptet; LocateAnything als lizenziertes Forschungsexperiment beibehalten.", chain: ["Stichprobe", "Textlabels", "Grounding DINO", "normalisieren", "Overlay"] }
+          : { lane: "RECOVERY · OPEN VOCABULARY", title: "Ask for the objects you need.", copy: "The stream still needs boxes, but a fixed COCO head is too narrow. Prompt Grounding DINO; keep LocateAnything as a licensed research experiment.", chain: ["sample", "text labels", "Grounding DINO", "normalize", "overlay"] };
+      } else {
+        route = lang === "de"
+          ? { lane: "BERGUNG · DURCHSATZ", title: "Den kompakten Detektor-Pfad verwenden.", copy: "Diese Arbeitslast bevorzugt häufige Geometrie gegenüber reicher Beschreibung und passt zu bekannten Klassen. Der ratenbegrenzte YOLO26-Nano-Dienst ist der operative Pfad.", chain: ["Kamera", "350-ms-Sperre", "YOLO26n", "normalisieren", "Warteschlange"] }
+          : { lane: "RECOVERY · THROUGHPUT", title: "Use the compact detector path.", copy: "This workload values frequent geometry over rich description and fits known classes. The rate-limited YOLO26 nano service is the operational path.", chain: ["camera", "350 ms gate", "YOLO26n", "normalize", "queue"] };
+      }
+      document.getElementById("scenario-route").textContent = route.lane;
+      document.getElementById("scenario-title").textContent = route.title;
+      document.getElementById("scenario-copy").textContent = route.copy;
+      const chain = document.getElementById("scenario-chain"); chain.replaceChildren();
+      route.chain.forEach((item, i) => { if (i) { const arrow = document.createElement("i"); arrow.textContent = "→"; chain.appendChild(arrow); } const span = document.createElement("span"); span.textContent = item; chain.appendChild(span); });
+    }
+    controls.forEach(id => document.getElementById(id).addEventListener("input", renderScenario));
+
+    const contract = document.getElementById("contract");
+    function renderContract() {
+      const T = STRINGS[lang];
+      contract.innerHTML = `<div class="eyebrow">${T.contractEyebrow}</div>`;
+      contractRowsByLang[lang].forEach(([key, value, type, note]) => {
+        const row = document.createElement("div"); row.className = "contract-row";
+        row.innerHTML = `<div class="contract-key"></div><div class="contract-value"><strong></strong><span></span><br><em class="claim"></em></div>`;
+        row.querySelector(".contract-key").textContent = key; row.querySelector("strong").textContent = value; row.querySelector(".contract-value span").textContent = note;
+        const claim = row.querySelector(".claim"); claim.className = `claim ${type}`; claim.textContent = T.claim[type];
+        contract.appendChild(row);
+      });
+    }
+
+    const confidenceRowsEl = document.getElementById("confidence-rows");
+    function renderConfidenceRows() {
+      confidenceRowsEl.replaceChildren(...confidenceRowsByLang[lang].map(([signal, signalDesc, means, notMeans]) => {
+        const row = document.createElement("div"); row.className = "confidence-row";
+        row.innerHTML = `<div><strong></strong><p></p></div><div><p></p></div><div><p></p></div>`;
+        row.querySelector("strong").textContent = signal;
+        row.querySelectorAll("p")[0].textContent = signalDesc;
+        row.querySelectorAll("p")[1].textContent = means;
+        row.querySelectorAll("p")[2].textContent = notMeans;
+        return row;
+      }));
+    }
+
+    const sourceGrid = document.getElementById("sources-grid");
+    function renderSources() {
+      sourceGrid.replaceChildren();
+      primarySourcesByLang[lang].forEach(([name, description, url]) => {
+        const a = document.createElement("a"); a.className = "source-card"; a.href = url; a.target = "_blank"; a.rel = "noreferrer";
+        const copy = document.createElement("div"); const title = document.createElement("strong"); title.textContent = name; const detail = document.createElement("span"); detail.textContent = description; copy.append(title, document.createElement("br"), detail);
+        const arrow = document.createElement("b"); arrow.textContent = "↗"; a.append(copy, arrow); sourceGrid.appendChild(a);
+      });
+    }
+
+    function applyI18n() {
+      const T = STRINGS[lang];
+      document.documentElement.lang = lang;
+      document.title = T.pageTitle;
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc) metaDesc.setAttribute("content", T.pageDescription);
+      document.querySelectorAll("[data-i18n]").forEach(el => { const key = el.dataset.i18n; if (T[key] !== undefined) el.textContent = T[key]; });
+      document.querySelectorAll("[data-i18n-html]").forEach(el => { const key = el.dataset.i18nHtml; if (T[key] !== undefined) el.innerHTML = T[key]; });
+      document.querySelectorAll("[data-i18n-aria]").forEach(el => { const key = el.dataset.i18nAria; if (T[key] !== undefined) el.setAttribute("aria-label", T[key]); });
+      document.getElementById("hero-instrument").setAttribute("aria-label", T.heroInstrumentAria);
+      document.getElementById("evidence-photo").setAttribute("aria-label", T.evidencePhotoAria);
+      document.getElementById("dialog-close").setAttribute("aria-label", T.dialogCloseAria);
+      document.getElementById("lang-toggle").textContent = lang === "en" ? "DE" : "EN";
+      document.getElementById("lang-toggle").setAttribute("aria-label", lang === "en" ? "Auf Deutsch umschalten" : "Switch to English");
+    }
+
+    document.getElementById("lang-toggle").addEventListener("click", () => {
+      lang = lang === "en" ? "de" : "en";
+      localStorage.setItem("luegts-lang", lang);
+      renderAll();
+    });
+
+    function renderAll() {
+      applyI18n();
+      renderPipeline();
+      renderModels(activeFilter);
+      renderScenario();
+      renderContract();
+      renderConfidenceRows();
+      renderSources();
+    }
+
+    const progress = document.querySelector(".progress");
+    function updateProgress() {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      progress.style.width = `${max > 0 ? (scrollY / max) * 100 : 0}%`;
+    }
+    addEventListener("scroll", updateProgress, { passive: true });
+    addEventListener("resize", updateProgress);
+
+    renderAll();
+    updateProgress();
+  </script>
+</body>
+</html>

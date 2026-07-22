@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Technical README for the LUEGTS vision system.">
+  <title>LUEGTS — Technical README</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f4f1e8;
+      --muted: #aaa99f;
+      --faint: #6f706b;
+      --paper: #0c0e0d;
+      --panel: #131614;
+      --panel-2: #181c19;
+      --line: #303630;
+      --recovery: #b8ff62;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.6;
+    }
+    a { color: var(--recovery); }
+    .topbar {
+      position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between;
+      padding: .9rem clamp(1rem, 4vw, 3rem); background: rgba(12,14,13,.9); border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: .6rem; font-weight: 800; letter-spacing: .1em; text-decoration: none; color: var(--ink); }
+    .brand-mark {
+      width: 1.6rem; aspect-ratio: 1; display: grid; place-items: center; border: 1px solid var(--recovery);
+      border-radius: 50%; color: var(--recovery); font-size: .68rem;
+    }
+    .back { color: var(--muted); text-decoration: none; font-size: .82rem; }
+    .back:hover { color: var(--ink); }
+    main { max-width: 860px; margin: 0 auto; padding: 3rem clamp(1rem, 4vw, 2rem) 6rem; }
+    h1 { font-size: clamp(2.2rem, 5vw, 3rem); letter-spacing: -.03em; margin: 0 0 1.5rem; }
+    h2 { font-size: 1.5rem; margin: 2.5rem 0 1rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+    h2:first-of-type { border-top: 0; padding-top: 0; }
+    p { color: var(--muted); }
+    p strong { color: var(--ink); }
+    code { font-family: var(--mono); font-size: .85em; background: var(--panel-2); padding: .1em .35em; border-radius: .3em; color: var(--ink); }
+    pre { background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; padding: 1rem; overflow-x: auto; }
+    pre code { background: none; padding: 0; }
+    blockquote {
+      margin: 1.5rem 0; padding: 1rem 1.2rem; border-left: 2px solid var(--recovery); background: var(--panel);
+      border-radius: 0 .6rem .6rem 0; color: var(--muted);
+    }
+    blockquote p { margin: 0; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid var(--line); padding: .55rem .8rem; text-align: left; font-size: .92rem; }
+    th { background: var(--panel-2); color: var(--ink); }
+    td { color: var(--muted); }
+    td code { white-space: nowrap; }
+    ul, ol { color: var(--muted); padding-left: 1.4rem; }
+    li { margin: .3rem 0; }
+    .mermaid { background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; padding: 1rem; overflow-x: auto; }
+    .mermaid-fallback { display: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark">L</span> LUEGTS</a>
+    <a class="back" href="index.html">← Back to the interactive guide</a>
+  </header>
+  <main id="readme-root"></main>
+
+  <script>
+    // README.md, embedded verbatim so this page works offline and without a
+    // same-origin fetch of a second file (file:// blocks that by default).
+    const README_SOURCE = `# LUEGTS
+
+LUEGTS is a vision system for recovering and reselling second-hand goods. Its
+two workloads share image handling, but have different latency and quality
+targets: a camera stream must locate many objects quickly; a static product
+photo can spend more time producing the best possible description.
+
+## Bird's-eye view
+
+\`\`\`mermaid
+flowchart LR
+  subgraph recovery [Recovery · rapid stream]
+    camera[Camera frames] --> sample[Downscale and rate-limit]
+    sample --> detect[YOLO / COCO-SSD / Grounding DINO / LocateAnything]
+    detect --> geometry[Validated labels, confidence and boxes]
+    geometry --> overlay[Live overlay and recovery queue]
+  end
+
+  subgraph sell [Sell · static high-quality input]
+    photo[Single product photo] --> preserve[Store full image and make 2048 px inference copy]
+    preserve --> vlm[Full-photo VLM via Ollama or OpenAI-compatible API]
+    vlm --> contract[Validated listing, visible evidence and uncertainties]
+    contract --> review[Human review]
+    review --> db[(PostgreSQL)]
+    db --> market[Ricardo form automation / Tutti payload]
+    market --> publish[Human publishes]
+  end
+
+  research[OWL-ViT + BLIP notebook · optional V-JEPA experiments] -. research only .-> recovery
+\`\`\`
+
+Recovery owns localization. Sell owns product understanding, listing copy,
+pricing, persistence, and marketplace actions. The default sell path is
+VLM-only; it does not require YOLO, YOLOE, or V-JEPA.
+
+## Routes
+
+| Route | Purpose |
+| --- | --- |
+| \`/recovery\` | Choose a cluttered-scene recovery scanner |
+| \`/recovery/live\` | On-device or open-vocabulary live detection |
+| \`/recovery/yolo\` | Rate-limited YOLO camera detection through FastAPI |
+| \`/sell\` | Analyze one product photo and review the generated listing |
+| \`/sell/listings\` | Search saved listings and continue marketplace work |
+
+The old \`/live\`, \`/yolo\`, \`/capture\`, and \`/listings\` URLs redirect to these
+canonical routes. Old API paths remain thin compatibility shims; new code lives
+under \`/api/recovery/*\` and \`/api/sell/*\`.
+
+## Vision contracts
+
+The stream path accepts small, frequent frames. Every backend is converted to
+one box shape, invalid geometry is rejected, coordinates are clamped to the
+frame, and only one inference request runs at a time. The YOLO page caps server
+inference at roughly 2–3 frames per second so camera rendering stays responsive.
+
+The static path preserves the uploaded image for the listing and sends a
+configurable high-detail inference copy to a multimodal model. Its structured
+result includes German title and copy, product class, visible condition, brand,
+material, colour, estimated size/weight, CHF price, tags, confidence, supporting
+visual evidence, and explicit uncertainties. Brand/model identity and hidden
+condition are never treated as facts without visible support.
+
+The local default is [\`qwen3-vl:8b\`](https://ollama.com/library/qwen3-vl):
+
+\`\`\`bash
+ollama pull qwen3-vl:8b
+\`\`\`
+
+For a larger hosted model, set \`SELL_VLM_PROVIDER=openai-compatible\`, point
+\`SELL_VLM_BASE_URL\` at its API, and provide \`SELL_VLM_API_KEY\`. When
+\`SELL_VLM_REQUIRED=true\`, an unavailable or malformed VLM response fails the
+analysis visibly instead of generating a generic detector-based listing.
+
+## Project map
+
+\`\`\`text
+src/app/recovery/       recovery UI
+src/app/sell/           single-item selling UI and listing review
+src/app/api/recovery/   streaming/localization API boundary
+src/app/api/sell/       static analysis, storage, and marketplace boundary
+src/lib/recovery/       recovery queue and box contracts
+src/lib/sell/           VLM client, listing schemas, Ricardo and marketplace logic
+src/lib/shared/         database and upload-path utilities
+ai/app/                 FastAPI detector and VLM service
+notebooks/              zero-shot/description research, outside the runtime path
+\`\`\`
+
+## Setup
+
+Requirements: Node.js 20+, Python 3.11+, PostgreSQL 15+, and optionally Ollama
+for local static-photo analysis.
+
+\`\`\`bash
+createdb luegts
+cp .env.example .env
+npm install
+npx prisma migrate deploy
+\`\`\`
+
+Start the vision service:
+
+\`\`\`bash
+cd ai
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+\`\`\`
+
+YOLO/YOLOE is an optional install used by recovery or explicitly enabled sell
+candidate stages:
+
+\`\`\`bash
+pip install -r ai/requirements-detector.txt
+\`\`\`
+
+Then run the web app:
+
+\`\`\`bash
+npm run dev
+\`\`\`
+
+See [.env.example](.env.example) for all settings and
+[ai/README.md](ai/README.md) for provider/backbone details.
+
+## Ricardo flow
+
+After review, the listing is saved to PostgreSQL. The Ricardo adapter converts
+the price to CHF and Playwright fills the sell form. Automation stops at the
+final review screen; it does not click the final publish button.
+
+Create a reusable authenticated browser state with:
+
+\`\`\`bash
+npm run ricardo:login
+\`\`\`
+
+The state stays under the ignored \`.ricardo/\` directory. Ricardo can change its
+form or automation policy, so verify the current flow before production use.
+
+## Checks
+
+\`\`\`bash
+npm run lint
+npm run typecheck
+npm run verify:vision
+npm run verify:ricardo
+npm run build
+python -m compileall -q ai/app
+PYTHONPATH=ai python -m unittest discover -s ai/tests -v
+\`\`\`
+`;
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderInline(text) {
+      let out = escapeHtml(text);
+      out = out.replace(/`([^`]+)`/g, (_, code) => `<code>${code}</code>`);
+      out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => `<a href="${url}">${label}</a>`);
+      return out;
+    }
+
+    function renderTable(lines) {
+      const rows = lines.filter(l => l.trim().startsWith("|"));
+      const header = rows[0].split("|").slice(1, -1).map(c => c.trim());
+      const body = rows.slice(2).map(r => r.split("|").slice(1, -1).map(c => c.trim()));
+      let html = "<table><thead><tr>";
+      header.forEach(h => html += `<th>${renderInline(h)}</th>`);
+      html += "</tr></thead><tbody>";
+      body.forEach(r => { html += "<tr>"; r.forEach(c => html += `<td>${renderInline(c)}</td>`); html += "</tr>"; });
+      html += "</tbody></table>";
+      return html;
+    }
+
+    function renderMarkdown(src) {
+      const lines = src.split("\n");
+      let html = "";
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        if (line.startsWith("```")) {
+          const lang = line.slice(3).trim();
+          const buf = [];
+          i++;
+          while (i < lines.length && !lines[i].startsWith("```")) { buf.push(lines[i]); i++; }
+          i++;
+          const code = buf.join("\n");
+          if (lang === "mermaid") {
+            html += `<div class="mermaid">${escapeHtml(code)}</div>`;
+          } else {
+            html += `<pre><code>${escapeHtml(code)}</code></pre>`;
+          }
+          continue;
+        }
+        if (line.startsWith("# ")) { html += `<h1>${renderInline(line.slice(2))}</h1>`; i++; continue; }
+        if (line.startsWith("## ")) { html += `<h2>${renderInline(line.slice(3))}</h2>`; i++; continue; }
+        if (line.startsWith("> ")) {
+          const buf = [];
+          while (i < lines.length && lines[i].startsWith(">")) { buf.push(lines[i].replace(/^>\s?/, "")); i++; }
+          html += `<blockquote><p>${renderInline(buf.join(" "))}</p></blockquote>`;
+          continue;
+        }
+        if (line.trim().startsWith("|")) {
+          const buf = [];
+          while (i < lines.length && lines[i].trim().startsWith("|")) { buf.push(lines[i]); i++; }
+          html += renderTable(buf);
+          continue;
+        }
+        if (line.trim().startsWith("- ")) {
+          const buf = [];
+          while (i < lines.length && lines[i].trim().startsWith("- ")) { buf.push(lines[i].trim().slice(2)); i++; }
+          html += "<ul>" + buf.map(item => `<li>${renderInline(item)}</li>`).join("") + "</ul>";
+          continue;
+        }
+        if (line.trim() === "") { i++; continue; }
+        const buf = [line];
+        i++;
+        while (i < lines.length && lines[i].trim() !== "" && !/^(#|```|>|\||- )/.test(lines[i].trim()) && !lines[i].startsWith("#")) {
+          buf.push(lines[i]);
+          i++;
+        }
+        html += `<p>${renderInline(buf.join(" "))}</p>`;
+      }
+      return html;
+    }
+
+    document.getElementById("readme-root").innerHTML = renderMarkdown(README_SOURCE);
+
+    // Best-effort diagram rendering; if there is no network access the raw
+    // mermaid source still shows as plain text inside its box.
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js";
+    script.onload = () => { window.mermaid.initialize({ startOnLoad: true, theme: "dark" }); };
+    document.head.appendChild(script);
+  </script>
+</body>
+</html>
