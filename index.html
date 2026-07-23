@@ -15,7 +15,7 @@
       --panel: #131614;
       --panel-2: #181c19;
       --line: #303630;
-      --recovery: #b8ff62;
+      --recovery: #e8d64a;
       --sell: #ffb86b;
       --research: #8ab8ff;
       --risk: #ff786f;
@@ -29,7 +29,7 @@
     body {
       margin: 0;
       background:
-        radial-gradient(circle at 80% 4%, rgba(184, 255, 98, .08), transparent 28rem),
+        radial-gradient(circle at 80% 4%, rgba(232, 214, 74, .08), transparent 28rem),
         radial-gradient(circle at 14% 28%, rgba(138, 184, 255, .07), transparent 30rem),
         var(--paper);
       color: var(--ink);
@@ -244,9 +244,9 @@
 
     .evidence-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 1rem; }
     .evidence-photo, .contract { min-height: 31rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
-    .evidence-photo { position: relative; overflow: hidden; padding: 1.2rem; background: radial-gradient(ellipse at 50% 60%, #46423a, #171a17 55%, #0e100f 80%); }
-    .object-shape { position: absolute; width: 42%; height: 57%; left: 29%; top: 21%; border: 1px solid #8e8c82; border-radius: 10% 10% 27% 27% / 6% 6% 18% 18%; background: linear-gradient(100deg, #232724, #85877d 50%, #2b2f2b 53%, #1b1e1c); transform: rotate(-4deg); box-shadow: 0 30px 45px rgba(0,0,0,.5); }
-    .object-shape::after { content: ""; position: absolute; width: 35%; height: 8%; left: 32%; top: 6%; border: 1px solid #bbb; border-radius: 50%; }
+    .evidence-photo { position: relative; overflow: hidden; padding: 0; background: #0e100f; }
+    .evidence-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.9) brightness(.92); }
+    .evidence-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,14,13,.15), rgba(12,14,13,.5) 78%, rgba(12,14,13,.75)); }
     .evidence-tag { position: absolute; max-width: 14rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: rgba(12,14,13,.88); color: var(--muted); font: .65rem var(--mono); }
     .evidence-tag::before { content: ""; display: inline-block; width: .45rem; aspect-ratio: 1; margin-right: .4rem; border-radius: 50%; background: var(--tag); }
     .evidence-tag.visible { --tag: var(--recovery); top: 14%; left: 6%; }
@@ -259,7 +259,7 @@
     .contract-value strong { display: block; font-size: .91rem; }
     .contract-value span { color: var(--muted); font-size: .76rem; }
     .claim { display: inline-flex; align-items: center; gap: .35rem; margin-top: .35rem; padding: .2rem .4rem; border-radius: .35rem; font: .61rem var(--mono); }
-    .claim.visible { color: var(--recovery); background: rgba(184,255,98,.08); }
+    .claim.visible { color: var(--recovery); background: rgba(232,214,74,.08); }
     .claim.estimate { color: var(--sell); background: rgba(255,184,107,.08); }
     .claim.unknown { color: var(--risk); background: rgba(255,120,111,.08); }
 
@@ -432,8 +432,8 @@
         <p data-i18n="evidenceCopy">The sell pipeline separates direct visual evidence, estimates, and unknowns. This distinction matters more to marketplace quality than a confident-sounding paragraph.</p>
       </div>
       <div class="evidence-grid">
-        <div class="evidence-photo" id="evidence-photo" aria-label="Abstract product photograph with evidence annotations">
-          <div class="object-shape"></div>
+        <div class="evidence-photo" id="evidence-photo" aria-label="Photograph of a backpack against a concrete wall, standing in for the analyzed product photograph, with evidence annotations">
+          <img src="assets/evidence-example-backpack.jpg" alt="" loading="lazy"/>
           <div class="evidence-tag visible" data-i18n="evidenceTagVisible">Visible: grey textile surface</div>
           <div class="evidence-tag estimate" data-i18n="evidenceTagEstimate">Estimate: backpack, medium</div>
           <div class="evidence-tag unknown" data-i18n="evidenceTagUnknown">Unknown: zipper interior</div>
@@ -508,7 +508,7 @@
         evidenceEyebrow: "04 · Evidence contract", evidenceTitle: "A useful listing knows what it does not know.",
         evidenceCopy: "The sell pipeline separates direct visual evidence, estimates, and unknowns. This distinction matters more to marketplace quality than a confident-sounding paragraph.",
         evidenceTagVisible: "Visible: grey textile surface", evidenceTagEstimate: "Estimate: backpack, medium", evidenceTagUnknown: "Unknown: zipper interior",
-        evidencePhotoAria: "Abstract product photograph with evidence annotations",
+        evidencePhotoAria: "Photograph of a backpack against a concrete wall, standing in for the analyzed product photograph, with evidence annotations",
         contractEyebrow: "Validated listing object · illustrative",
         confidenceEyebrow: "05 · Scientific caution", confidenceTitle: "“Confidence” is not one universal number.",
         confidenceCopy: "Scores from different model families are not directly comparable, and none automatically equals the probability that a marketplace claim is true.",
@@ -568,7 +568,7 @@
         evidenceEyebrow: "04 · Evidenz-Vertrag", evidenceTitle: "Ein nützliches Inserat weiss, was es nicht weiss.",
         evidenceCopy: "Die Verkaufs-Pipeline trennt direkte visuelle Evidenz, Schätzungen und Unbekanntes. Diese Unterscheidung ist für die Marktplatzqualität wichtiger als ein selbstbewusst klingender Absatz.",
         evidenceTagVisible: "Sichtbar: graue Textiloberfläche", evidenceTagEstimate: "Schätzung: Rucksack, mittelgross", evidenceTagUnknown: "Unbekannt: Reissverschluss-Innenseite",
-        evidencePhotoAria: "Abstraktes Produktfoto mit Evidenz-Anmerkungen",
+        evidencePhotoAria: "Foto eines Rucksacks vor einer Betonwand, als Platzhalter für das analysierte Produktfoto, mit Evidenz-Anmerkungen",
         contractEyebrow: "Validiertes Inserats-Objekt · veranschaulichend",
         confidenceEyebrow: "05 · Wissenschaftliche Vorsicht", confidenceTitle: "„Konfidenz“ ist keine einzelne universelle Zahl.",
         confidenceCopy: "Werte aus unterschiedlichen Modellfamilien sind nicht direkt vergleichbar, und keiner entspricht automatisch der Wahrscheinlichkeit, dass eine Marktplatzaussage zutrifft.",
@@ -843,7 +843,7 @@
         ["className", "Rucksack / Tagesrucksack", "estimate", "Model interpretation; verify category"],
         ["color", "Grau mit schwarzen Elementen", "visible", "Directly supported by pixels"],
         ["condition", "Gebraucht, sichtbare leichte Spuren", "visible", "Only visible surfaces are described"],
-        ["brand", "null", "unknown", "No readable mark; do not invent one"],
+        ["brand", "McKinley", "visible", "Logo and wordmark legible on the front pocket"],
         ["weight", "estimateKg: null · confidence: low", "unknown", "A photograph does not measure mass"],
         ["evidence", "Textile surface; shoulder straps; zipper form", "visible", "Reviewer can compare each cue"],
         ["uncertainties", "Interior, exact size, functionality, model", "unknown", "Promoted to explicit review tasks"],
@@ -853,7 +853,7 @@
         ["className", "Rucksack / Tagesrucksack", "estimate", "Modellinterpretation; Kategorie überprüfen"],
         ["color", "Grau mit schwarzen Elementen", "visible", "Direkt durch Pixel belegt"],
         ["condition", "Gebraucht, sichtbare leichte Spuren", "visible", "Es werden nur sichtbare Oberflächen beschrieben"],
-        ["brand", "null", "unknown", "Kein lesbares Zeichen; keines erfinden"],
+        ["brand", "McKinley", "visible", "Logo und Schriftzug auf der Vordertasche lesbar"],
         ["weight", "estimateKg: null · confidence: low", "unknown", "Ein Foto misst keine Masse"],
         ["evidence", "Textiloberfläche; Trageriemen; Reissverschlussform", "visible", "Prüfer kann jeden Hinweis abgleichen"],
         ["uncertainties", "Innenraum, genaue Grösse, Funktionalität, Modell", "unknown", "Werden zu expliziten Prüfaufgaben"],
