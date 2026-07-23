@@ -10,11 +10,11 @@
       color-scheme: dark;
       --ink: #f4f1e8;
       --muted: #aaa99f;
-      --faint: #6f706b;
-      --paper: #0c0e0d;
-      --panel: #131614;
-      --panel-2: #181c19;
-      --line: #303630;
+      --faint: #726c60;
+      --paper: #0d0c0a;
+      --panel: #17150f;
+      --panel-2: #1c1a14;
+      --line: #37342a;
       --recovery: #e8d64a;
       --sell: #ffb86b;
       --research: #8ab8ff;
@@ -56,7 +56,7 @@
       position: sticky; top: 0; z-index: 50;
       display: flex; align-items: center; justify-content: space-between; gap: 1rem;
       min-height: 64px; padding: .75rem clamp(1rem, 4vw, 4rem);
-      background: rgba(12, 14, 13, .82); border-bottom: 1px solid rgba(255,255,255,.09);
+      background: rgba(13, 12, 10, .82); border-bottom: 1px solid rgba(255,255,255,.09);
       backdrop-filter: blur(18px);
     }
     .brand { display: flex; align-items: center; gap: .75rem; font-weight: 800; letter-spacing: .12em; }
@@ -106,12 +106,12 @@
       background:
         linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px),
         linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px),
-        radial-gradient(circle at 50% 45%, #303a31, #111512 64%);
+        radial-gradient(circle at 50% 45%, #3a352a, #14120e 64%);
       background-size: 42px 42px, 42px 42px, auto;
     }
     .scanline { position: absolute; inset: 0 0 auto; height: 2px; background: var(--recovery); box-shadow: 0 0 18px var(--recovery); animation: scan 4s ease-in-out infinite; }
     .box { position: absolute; border: 1.5px solid var(--recovery); border-radius: .35rem; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
-    .box::before { content: attr(data-label); position: absolute; left: -1px; bottom: 100%; padding: .2rem .38rem; background: var(--recovery); color: #10140d; font: 700 .62rem var(--mono); white-space: nowrap; }
+    .box::before { content: attr(data-label); position: absolute; left: -1px; bottom: 100%; padding: .2rem .38rem; background: var(--recovery); color: #14120c; font: 700 .62rem var(--mono); white-space: nowrap; }
     .box.one { width: 37%; height: 27%; top: 18%; left: 11%; animation: breathe 3.4s ease-in-out infinite; }
     .box.two { width: 27%; height: 38%; top: 47%; left: 54%; animation: breathe 3.4s .8s ease-in-out infinite; }
     .box.three { width: 18%; height: 17%; top: 23%; left: 69%; animation: breathe 3.4s 1.3s ease-in-out infinite; }
@@ -195,7 +195,7 @@
       background: linear-gradient(145deg, rgba(255,255,255,.035), transparent 60%), var(--panel);
       cursor: pointer; transition: transform .2s ease, border-color .2s ease;
     }
-    .model-card:hover { transform: translateY(-3px); border-color: #555e55; }
+    .model-card:hover { transform: translateY(-3px); border-color: #5c5648; }
     .model-card[hidden] { display: none; }
     .model-card .status { display: flex; justify-content: space-between; gap: 1rem; color: var(--muted); font: .65rem var(--mono); text-transform: uppercase; }
     .status-dot { display: inline-block; width: .5rem; aspect-ratio: 1; margin-right: .35rem; border-radius: 50%; background: var(--card-accent); box-shadow: 0 0 10px var(--card-accent); }
@@ -246,8 +246,8 @@
     .evidence-photo, .contract { min-height: 31rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
     .evidence-photo { position: relative; overflow: hidden; padding: 0; background: #0e100f; }
     .evidence-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.9) brightness(.92); }
-    .evidence-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,14,13,.15), rgba(12,14,13,.5) 78%, rgba(12,14,13,.75)); }
-    .evidence-tag { position: absolute; max-width: 14rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: rgba(12,14,13,.88); color: var(--muted); font: .65rem var(--mono); }
+    .evidence-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,12,10,.15), rgba(13,12,10,.5) 78%, rgba(13,12,10,.75)); }
+    .evidence-tag { position: absolute; max-width: 14rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: rgba(13,12,10,.88); color: var(--muted); font: .65rem var(--mono); }
     .evidence-tag::before { content: ""; display: inline-block; width: .45rem; aspect-ratio: 1; margin-right: .4rem; border-radius: 50%; background: var(--tag); }
     .evidence-tag.visible { --tag: var(--recovery); top: 14%; left: 6%; }
     .evidence-tag.estimate { --tag: var(--sell); right: 4%; top: 45%; }
