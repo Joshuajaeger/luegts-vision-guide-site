@@ -360,9 +360,29 @@ priority:
    paths (§3.4) against realized sale prices, once enough listings have gone
    through the human-review gate to accumulate ground truth.
 
-None of these are currently instrumented. Reporting "the system works" without
-1–4 above would be exactly the failure mode §1 warns against, applied to the
-system's own evaluation rather than to a single listing.
+None of these are fully instrumented. \`npm run calibration-report\`
+(\`scripts/calibration-report.mts\`) is a first, partial step toward item 4: it
+buckets stored listings by \`rawAnalysis.confidence\` and reports, per bucket,
+average evidence-item count, average uncertainty count, the delta between the
+AI's \`priceEur\` and the price actually stored on the listing, and the share
+that reached a Ricardo review draft. It is not a reliability diagram against
+human-judged ground truth — the repository still has no labeled evaluation
+set — but it is real signal derived from data the pipeline already writes,
+and it will sharpen automatically as more listings accumulate. Reporting "the
+system works" without 1–4 above would be exactly the failure mode §1 warns
+against, applied to the system's own evaluation rather than to a single
+listing.
+
+Two fusion judgment calls that this report is meant to eventually validate or
+correct are now centralized in \`ai/app/fusion_config.py\`
+(\`FUSION_CONFIG_VERSION\`) instead of living as inline literals:
+the detector/V-JEPA geometric-mean exponent (§3.2) and the low-confidence
+price floor (§3.4). A third control derived from the same evidence-separation
+principle as §1 was added directly to the pipeline: \`enrich_with_vlm\` now caps
+its self-reported \`confidence\` at the highest upstream detector/V-JEPA
+confidence when a real (non-heuristic) upstream signal exists, so a
+confidently-worded VLM read of a low-confidence crop cannot be labeled
+\`"high"\` — see \`_upstream_confidence_ceiling\` in \`ai/app/vlm.py\`.
 
 ## 7. Operational Safety and Human-in-the-Loop Controls
 
