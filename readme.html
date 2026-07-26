@@ -103,7 +103,7 @@ because a detector's bounding-box confidence and a VLM's self-reported
 confidence are not commensurable quantities (§5). This document specifies the
 system's contracts, its confidence semantics, its known failure modes, and
 what remains unmeasured.
-**See the complete vision system:** open  [interactive guide](docs/vision-system.html)
+**See the complete vision system:** open the hosted [interactive guide](https://joshuajaeger.github.io/luegts-vision-guide-site/)
 
 ## 1. Problem Statement and Design Rationale
 
@@ -305,7 +305,7 @@ bound — the fallback is intentionally conservative, not zero-information.
 | Heuristic fallback | non-model | Deterministic emergency draft (color/aspect/quality → category) | Coarse by construction; bypassed whenever the VLM succeeds |
 
 Full per-component input/output contracts, licenses, and primary sources
-(papers and model cards) are in the [interactive guide](docs/vision-system.html).
+(papers and model cards) are in the hosted [interactive guide](https://joshuajaeger.github.io/luegts-vision-guide-site/).
 
 ## 5. Confidence Is Not One Universal Number
 
@@ -490,6 +490,14 @@ Then run the web app:
 npm run dev
 \`\`\`
 
+**Testing the recovery camera from a phone on the same network:** browsers
+only grant camera access (\`getUserMedia\`) on \`localhost\` or over HTTPS — a
+plain \`http://192.168.x.x:3000\` URL from a phone will fail with a
+permissions error. Use \`npm run dev:https\` instead, which starts Next.js
+with a self-signed certificate bound to \`0.0.0.0\`; open
+\`https://<your-machine's-LAN-IP>:3000\` on the phone and accept the
+certificate warning once.
+
 The local default VLM is [\`qwen3-vl:8b\`](https://ollama.com/library/qwen3-vl):
 
 \`\`\`bash
@@ -522,6 +530,7 @@ PYTHONPATH=ai python -m unittest discover -s ai/tests -v
 | \`/recovery/live\` | On-device or open-vocabulary live detection |
 | \`/recovery/yolo\` | Rate-limited YOLO camera detection through FastAPI |
 | \`/sell\` | Analyze one product photo and review the generated listing |
+| \`/sell/batch\` | Photograph several items in a row; each analyzes in the background, then a single batch screen approves and sends all of them to Ricardo |
 | \`/sell/listings\` | Search saved listings and continue marketplace work |
 
 The old \`/live\`, \`/yolo\`, \`/capture\`, and \`/listings\` URLs redirect to these
@@ -559,7 +568,7 @@ before production use.
 
 ## 12. Primary Sources
 
-Model descriptions in §4 and in the [interactive guide](docs/vision-system.html)
+Model descriptions in §4 and in the hosted [interactive guide](https://joshuajaeger.github.io/luegts-vision-guide-site/)
 are drawn from papers, official model cards, and official documentation.
 Vendor-reported benchmarks are treated as vendor-reported and are not
 compared across unlike hardware or datasets.
@@ -577,12 +586,13 @@ compared across unlike hardware or datasets.
 
 ---
 
-**See the complete vision system:** open [\`docs/vision-system.html\`](docs/vision-system.html)
-after cloning the repo, or click through to it, use **Raw**, then save the
-page (Cmd/Ctrl+S) and open the saved file in a browser — GitHub serves raw
-files as plain text, so clicking a raw link directly will show source, not
-the live page. It's a self-contained, bilingual (EN/DE) file covering every
-model, every stage, the scientific rationale, and the business controls.
+**See the complete vision system:** it's hosted live at
+<https://joshuajaeger.github.io/luegts-vision-guide-site/> (technical README
+at <https://joshuajaeger.github.io/luegts-vision-guide-site/readme.html>). The
+source for both pages lives in this repo under \`docs/vision-system.html\` and
+\`docs/readme.html\`, and is redeployed to that site whenever it changes. It's
+a self-contained, bilingual (EN/DE) guide covering every model, every stage,
+the scientific rationale, and the business controls.
 `;
 
 const README_SOURCE_DE = `# LUEGTS
@@ -1069,6 +1079,7 @@ PYTHONPATH=ai python -m unittest discover -s ai/tests -v
 | \`/recovery/live\` | Live-Erkennung auf dem Gerät oder mit offenem Vokabular |
 | \`/recovery/yolo\` | Ratenbegrenzte YOLO-Kameraerkennung über FastAPI |
 | \`/sell\` | Ein Produktfoto analysieren und das erzeugte Inserat prüfen |
+| \`/sell/batch\` | Mehrere Artikel nacheinander fotografieren; jedes Foto wird im Hintergrund analysiert, ein einziger Übersichtsbildschirm genehmigt und sendet danach alle an Ricardo |
 | \`/sell/listings\` | Gespeicherte Inserate durchsuchen und Marktplatzarbeit fortsetzen |
 
 Die alten URLs \`/live\`, \`/yolo\`, \`/capture\` und \`/listings\` leiten auf
